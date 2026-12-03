@@ -19,6 +19,7 @@ Chưa làm các bước này thì app **vẫn chơi được** (party, Luyện t
 | 9. Game yêu thích | Chạy migration (bước 2) | ⭐ ở Luyện tập đồng bộ theo tài khoản |
 | 10. Phấn, máy quay, mở khoá thú | Chạy migration (bước 2) **trước** khi deploy server và web | Ví phấn, quà mỗi ngày, máy quay, phụ kiện, thú khoá chạy được |
 | 11. Ẩn game bị tắt ở Luyện tập | Chạy migration (bước 2), lúc nào cũng được | Game quản trị viên tắt không hiện ở Luyện tập |
+| 12. Thống kê Arcade | Chạy migration (bước 2) **trước** khi deploy server và web | Lưu "chơi từ lúc nào", số lần chơi, vụ đã phá, kỷ lục, số lần phá cùng bạn theo tài khoản |
 
 ## 1. Tạo project
 
@@ -37,7 +38,7 @@ Gói Free tự tạm dừng sau khoảng 1 tuần không có truy cập (rủi r
 
 ## 2. Chạy migration
 
-Chạy **mọi file** trong [`supabase/migrations/`](../../supabase/migrations/) theo thứ tự tên (hiện có `20261016000000_accounts.sql`, `20261019000000_match_category_scores.sql` của [CR-010](../00-tracking/change-requests.md#cr-010), `20261021000000_match_bot_count.sql` của [CR-016](../00-tracking/change-requests.md#cr-016) và `20261119000000_admin_console.sql` của [CR-019](../00-tracking/change-requests.md#cr-019), file này phải chạy **trước** khi deploy game server mới, xem [mục 8](#8-trang-quản-trị-cr-019); `20261119100000_practice_favorites.sql` của [CR-020](../00-tracking/change-requests.md#cr-020), chạy **trước** khi deploy web mới, xem [mục 9](#9-game-yêu-thích-cr-020); `20261120000000_gacha.sql` của [CR-023](../00-tracking/change-requests.md#cr-023) / [CR-024](../00-tracking/change-requests.md#cr-024), chạy **trước** khi deploy game server và web mới, xem [mục 10](#10-phấn-máy-quay-phụ-kiện-mở-khoá-thú-cr-023-cr-024); `20261121000000_public_disabled_games.sql` của [CR-027](../00-tracking/change-requests.md#cr-027), chạy lúc nào cũng được, xem [mục 11](#11-ẩn-game-bị-tắt-ở-luyện-tập-cr-027)). Chọn **một** trong hai cách, và đã chọn cách nào thì giữ cách đó cho các lần sau.
+Chạy **mọi file** trong [`supabase/migrations/`](../../supabase/migrations/) theo thứ tự tên (hiện có `20261016000000_accounts.sql`, `20261019000000_match_category_scores.sql` của [CR-010](../00-tracking/change-requests.md#cr-010), `20261021000000_match_bot_count.sql` của [CR-016](../00-tracking/change-requests.md#cr-016) và `20261119000000_admin_console.sql` của [CR-019](../00-tracking/change-requests.md#cr-019), file này phải chạy **trước** khi deploy game server mới, xem [mục 8](#8-trang-quản-trị-cr-019); `20261119100000_practice_favorites.sql` của [CR-020](../00-tracking/change-requests.md#cr-020), chạy **trước** khi deploy web mới, xem [mục 9](#9-game-yêu-thích-cr-020); `20261120000000_gacha.sql` của [CR-023](../00-tracking/change-requests.md#cr-023) / [CR-024](../00-tracking/change-requests.md#cr-024), chạy **trước** khi deploy game server và web mới, xem [mục 10](#10-phấn-máy-quay-phụ-kiện-mở-khoá-thú-cr-023-cr-024); `20261121000000_public_disabled_games.sql` của [CR-027](../00-tracking/change-requests.md#cr-027), chạy lúc nào cũng được, xem [mục 11](#11-ẩn-game-bị-tắt-ở-luyện-tập-cr-027); `20261203000000_arcade_stats.sql` của [CR-029](../00-tracking/change-requests.md#cr-029), chạy **trước** khi deploy game server và web mới, xem [mục 12](#12-thống-kê-arcade-theo-tài-khoản-cr-029)). Chọn **một** trong hai cách, và đã chọn cách nào thì giữ cách đó cho các lần sau.
 
 **Cách A: Supabase CLI với chuỗi kết nối (nên dùng, CLI tự nhớ file nào đã chạy)**
 
@@ -67,7 +68,7 @@ Quên mật khẩu database: **Project Settings → Database → Reset database 
 
 Thay đổi về sau (thêm cột, sửa hàm) luôn là **file migration mới** trong `supabase/migrations/`, không sửa file đã chạy.
 
-Sau khi chạy, **Table Editor** có 5 bảng `profiles`, `brain_tests`, `brain_test_games`, `match_results`, `practice_bests`, đều có nhãn RLS enabled. **Database → Functions** có `submit_practice_result`, `leaderboard_brain`, `leaderboard_game`, `my_rank_brain`, `my_rank_game`, `delete_my_data` (cùng vài hàm nội bộ không gọi được từ API). File của trang quản trị thêm 4 bảng và 13 hàm, xem [mục 8](#8-trang-quản-trị-cr-019). File game yêu thích thêm 1 bảng và 3 hàm, xem [mục 9](#9-game-yêu-thích-cr-020). File phấn / máy quay thêm 5 bảng và 8 RPC, xem [mục 10](#10-phấn-máy-quay-phụ-kiện-mở-khoá-thú-cr-023-cr-024). File game bị tắt thêm 1 hàm, không thêm bảng, xem [mục 11](#11-ẩn-game-bị-tắt-ở-luyện-tập-cr-027).
+Sau khi chạy, **Table Editor** có 5 bảng `profiles`, `brain_tests`, `brain_test_games`, `match_results`, `practice_bests`, đều có nhãn RLS enabled. **Database → Functions** có `submit_practice_result`, `leaderboard_brain`, `leaderboard_game`, `my_rank_brain`, `my_rank_game`, `delete_my_data` (cùng vài hàm nội bộ không gọi được từ API). File của trang quản trị thêm 4 bảng và 13 hàm, xem [mục 8](#8-trang-quản-trị-cr-019). File game yêu thích thêm 1 bảng và 3 hàm, xem [mục 9](#9-game-yêu-thích-cr-020). File phấn / máy quay thêm 5 bảng và 8 RPC, xem [mục 10](#10-phấn-máy-quay-phụ-kiện-mở-khoá-thú-cr-023-cr-024). File game bị tắt thêm 1 hàm, không thêm bảng, xem [mục 11](#11-ẩn-game-bị-tắt-ở-luyện-tập-cr-027). File thống kê Arcade thêm 2 bảng và 4 RPC (cùng 2 hàm nội bộ), xem [mục 12](#12-thống-kê-arcade-theo-tài-khoản-cr-029).
 
 ## 3. Bật đăng nhập khách và liên kết thủ công
 
@@ -280,5 +281,72 @@ Game quản trị viên tắt ở `/admin` → mục **Game** cũng ẩn ở Luy
 
 1. **Quyền**: SQL Editor chạy `set role anon; select public.party_disabled_games();` → trả mảng (vd. `{}` hoặc `{rhythm-echo}`), không lỗi; `select * from public.party_settings;` → lỗi permission denied. Chạy `reset role;` sau đó.
 2. **Trên web**: tắt một game ở `/admin` → **Game** rồi lưu; mở lại app (web đệm danh sách 5 phút, tải lại trang để thấy ngay) → game đó không còn ở Luyện tập, mở `/practice/<game>` thì về lưới chọn game; số game trên thẻ Luyện tập ở menu giảm 1. Bật lại game để trả như cũ.
+
+## 12. Thống kê Arcade theo tài khoản (CR-029)
+
+Phá Án và các game Arcade sau lưu thống kê của người **đã có phiên** (khách hoặc Google) lên Supabase ([ADR 0020](../02-architecture/decisions/0020-arcade-coop-rooms.md) mục 3) nhờ file `20261203000000_arcade_stats.sql`. Chưa đăng nhập thì tiến độ vẫn chỉ nằm trên máy như cũ; web không tạo phiên khách chỉ để lưu thống kê.
+
+**Dữ liệu nằm ở đâu:**
+
+- `arcade_stats`: một dòng mỗi (người, game). `first_played_at` (chơi từ lúc nào: lần đầu bắt đầu một ván hoặc lần đầu phá xong, cái nào tới trước), `last_played_at`, `plays` (số lần bắt đầu một ván), `solves` (mọi lần phá xong, **gồm cả** chơi chung), `coop_solves` (phần chơi chung), `total_play_ms` (tổng thời gian các lần **phá xong**; ván bỏ dở không tính).
+- `arcade_level_results`: một dòng mỗi (người, game, màn) đã phá ít nhất một lần. `best_time_ms` (nhanh nhất, kể cả lần chơi chung), `solves`, `coop_solves`, `first_solved_at`, `last_solved_at`. Với Phá Án, màn là id vụ (`case-01`…).
+- Cả 2 bảng bật RLS, **không có policy** (Advisors báo "RLS Enabled No Policy" là cố ý). "Xoá dữ liệu của tôi" xoá theo cascade.
+
+**Ai ghi, ai đọc:**
+
+| RPC | Ai gọi | Khi nào |
+| --- | --- | --- |
+| `arcade_record_play(p_game_id)` | Web (có phiên) | Bắt đầu một ván |
+| `arcade_record_solve(p_game_id, p_level_id, p_time_ms)` | Web (có phiên) | Chơi một mình phá xong. Thời gian do máy tự báo nên chỉ là số liệu cá nhân, không lên bảng xếp hạng |
+| `arcade_my_stats(p_game_id)` | Web (có phiên) | Mở trang game: trả JSON `{ firstPlayedAt, lastPlayedAt, plays, solves, coopSolves, totalPlayMs, levels }` để gộp với bản lưu trên máy |
+| `arcade_record_solve_server(p_user_id, p_game_id, p_level_id, p_time_ms, p_coop = true)` | Chỉ game server (khoá secret) | Ván trong phòng chơi chung phá xong, ghi cho từng người có tài khoản (thời gian do server đo) |
+
+Luật: id dạng `a-z0-9-`, tối đa 40 ký tự; thời gian từ 1 giây tới 24 giờ; tối đa 64 game mỗi người và 1000 màn mỗi game. Lỗi: chưa có phiên → 28000; tham số sai → 22023; vượt trần → `limit` (P0001). Hai hàm nội bộ `arcade_lock_user_game`, `arcade_apply_solve` không ai gọi được từ API.
+
+**Thứ tự triển khai:**
+
+1. Chạy migration (bước 2, giữ đúng cách A hoặc B đã chọn).
+2. Deploy game server mới ([Triển khai](deployment.md)): server ghi ván chơi chung bằng `arcade_record_solve_server`. Gặp DB chưa có hàm thì chỉ log `[store] Không ghi được thống kê Arcade`, phòng vẫn chạy.
+3. Deploy web mới. Web gặp DB chưa có hàm thì chỉ lưu tiến độ trên máy, không báo lỗi.
+
+Server và web cũ không gọi các hàm này, nên chạy migration sớm không hại gì.
+
+**Kiểm tra nhanh** (SQL Editor):
+
+1. **Quyền** (chạy từng câu): `set role authenticated; select * from public.arcade_stats;` → lỗi permission denied; `select public.arcade_record_solve_server(gen_random_uuid(), 'chalk-detective', 'case-01', 5000);` → lỗi permission denied; `select public.arcade_my_stats('chalk-detective');` → lỗi "Cần đăng nhập". `set role anon; select public.arcade_my_stats('chalk-detective');` → lỗi permission denied. Chạy `reset role;` sau đó.
+2. **Ghi thử** bằng một người thử (thay `<user_id>` bằng id trong Authentication → Users). Dán **cả khối** rồi Run một lần: các câu chạy trong cùng một transaction, nên dòng đầu giả được `auth.uid()` cho các câu sau.
+
+   ```sql
+   select set_config('request.jwt.claims', '{"sub":"<user_id>","role":"authenticated"}', true);
+   select public.arcade_record_play('chalk-detective');
+   select public.arcade_record_solve('chalk-detective', 'case-01', 95000);
+   select public.arcade_record_solve('chalk-detective', 'case-01', 80000);
+   select public.arcade_record_solve_server('<user_id>', 'chalk-detective', 'case-02', 120000);
+   select public.arcade_my_stats('chalk-detective');
+   ```
+
+   Kết quả: `plays` 1, `solves` 3, `coopSolves` 1, `totalPlayMs` 295000, `firstPlayedAt` là giờ vừa chạy, `levels` có `case-01` (`bestTimeMs` 80000, `solves` 2, `coopSolves` 0) và `case-02` (`bestTimeMs` 120000, `solves` 1, `coopSolves` 1). Thử thêm `select public.arcade_record_solve('chalk-detective', 'case-01', 500);` (cùng khối với dòng `set_config`) → lỗi 22023.
+3. **Trên web**: mở Phá Án bằng tài khoản đó, phá một vụ → `select level_id, best_time_ms, solves from public.arcade_level_results order by last_solved_at desc limit 5;` có dòng mới. Mở ở máy khác cùng tài khoản Google → vụ đó hiện đã phá.
+4. **Dọn**: `delete from public.arcade_stats where user_id = '<user_id>';` (các dòng màn xoá theo).
+
+**Xem thống kê của một người** (SQL Editor, quyền chủ). Tài khoản Google tìm theo email; khách ẩn danh thì lấy id ở Authentication → Users rồi lọc `s.user_id = '<user_id>'`.
+
+```sql
+select s.game_id, s.first_played_at, s.last_played_at, s.plays, s.solves, s.coop_solves,
+       round(s.total_play_ms / 60000.0, 1) as total_minutes
+from public.arcade_stats s
+join auth.users u on u.id = s.user_id
+where lower(u.email) = lower('ban@example.com');
+
+select l.level_id, round(l.best_time_ms / 1000.0, 1) as best_seconds, l.solves, l.coop_solves,
+       l.first_solved_at, l.last_solved_at
+from public.arcade_level_results l
+where l.user_id = '<user_id>' and l.game_id = 'chalk-detective'
+order by l.level_id;
+```
+
+Tổng quan mỗi game: `select game_id, count(*) as players, sum(plays) as plays, sum(solves) as solves, sum(coop_solves) as coop_solves from public.arcade_stats group by game_id;`
+
+**Đổi luật** (biên thời gian, dạng id, trần): viết **migration mới** (không sửa file đã chạy), sửa hằng số `ARCADE_*` ở `apps/server/src/store/SupabaseResultStore.ts` và `apps/web/src/arcade/stats/stats.ts`, rồi đổi đường dẫn file trong `apps/server/test/ArcadeStats.test.ts` và `apps/web/src/arcade/stats/*.test.ts` (các test này đọc file migration để đối chiếu).
 
 [← Hướng dẫn](README.md) · [Mục lục tài liệu](../README.md)

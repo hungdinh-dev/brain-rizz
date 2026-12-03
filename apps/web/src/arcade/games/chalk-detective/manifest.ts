@@ -1,5 +1,6 @@
 import { CHALK_DETECTIVE_CASES } from "@brain-rizz/arcade";
 import { SearchIcon } from "lucide-react";
+import { ChalkDetectivePoster } from "@/arcade/hub/posters/ChalkDetectivePoster";
 import type { ArcadeGameManifest } from "../types";
 import { loadSave, solvedCount } from "./storage";
 
@@ -16,5 +17,7 @@ export const manifest: ArcadeGameManifest = {
   levels: CHALK_DETECTIVE_CASES.length,
   unit: "cases",
   sizes: [Math.min(...sizes), Math.max(...sizes)],
+  // Poster ở hub/posters (chỉ hub nạp manifest nên trang chơi không chở poster)
+  poster: ChalkDetectivePoster,
   solvedCount: () => solvedCount(loadSave(), caseIds),
 };

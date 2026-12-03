@@ -18,9 +18,71 @@ export const viArcade = {
     arcade: "Arcade",
     arcadeAria: "Về khu Arcade",
   },
+  /**
+   * Phòng chơi chung (CR-029, ADR 0020): phần dùng chung mọi game Arcade — tạo / vào phòng, mã, link
+   * mời, người trong phòng, con trỏ. Chữ riêng của từng game nằm trong khoá của game đó.
+   */
+  coop: {
+    play: "Chơi cùng bạn",
+    playAria: "Chơi cùng bạn: tạo phòng cho vụ này rồi mời bạn vào",
+    creating: "Đang tạo phòng…",
+    joining: "Đang vào phòng {{code}}…",
+    room: "Phòng chơi chung",
+    roomAria: "Phòng {{code}}, {{count}} người. Mở khung phòng",
+    code: "Mã phòng",
+    inviteLink: "Link mời",
+    copyLink: "Chép link",
+    copied: "Đã chép link mời!",
+    copyFailed: "Trình duyệt không cho chép tự động: link đã được chọn sẵn, hãy tự sao chép nhé.",
+    share: "Gửi link",
+    shareText: "Vào chơi cùng mình nhé! Mã phòng {{code}}",
+    players: "Người trong phòng ({{count}}/{{max}})",
+    you: "(bạn)",
+    host: "Chủ phòng",
+    offline: "Mất kết nối",
+    leave: "Rời phòng",
+    close: "Đóng",
+    reconnecting: "Mất kết nối, đang nối lại phòng…",
+    cursorsHint: "Con trỏ của bạn hiện cho cả phòng khi rê chuột hoặc kéo quân.",
+    join: {
+      title: "Chơi cùng bạn",
+      label: "Mã phòng",
+      placeholder: "VD: AB2C",
+      submit: "Vào phòng",
+      invalid: "Mã phòng gồm 4 ký tự.",
+    },
+    name: {
+      title: "Bạn tên gì?",
+      desc: "Tên này hiện cho bạn cùng phòng và cạnh con trỏ của bạn.",
+      label: "Tên của bạn",
+      submit: "Vào phòng",
+      cancel: "Để sau",
+    },
+    /** Lý do không tạo / vào được phòng (`ArcadeJoinFailure`, trừ `cancelled`) + mất phòng. */
+    errors: {
+      "not-found": "Không tìm thấy phòng {{code}}. Kiểm tra lại mã, hoặc phòng đã đóng.",
+      "wrong-game": "Mã {{code}} không phải phòng của game này.",
+      full: "Phòng {{code}} đã đủ người.",
+      "create-failed": "Không tạo được phòng. Thử lại sau nhé.",
+      "join-failed": "Không vào được phòng {{code}}. Thử lại sau nhé.",
+      network: "Không kết nối được máy chủ trò chơi. Kiểm tra mạng rồi thử lại.",
+      lost: "Mất kết nối với phòng. Bạn đang chơi một mình.",
+    },
+    /** Lệnh bị server từ chối (`ArcadeErrorCode`). */
+    commandErrors: {
+      invalid: "Lệnh không hợp lệ.",
+      "not-host": "Chỉ chủ phòng làm được việc này.",
+      "bad-phase": "Ván chưa mở hoặc đã xong.",
+      "too-few-players": "Chưa đủ người để mở ván.",
+      rejected: "Không làm được lúc này.",
+    },
+    /** Người chơi không rõ tên (vừa rời phòng). */
+    someone: "Một bạn",
+  },
   hub: {
     title: "Arcade",
-    subtitle: "Game suy luận chơi một mình, không đếm ngược, theo nhịp của bạn.",
+    subtitle:
+      "Game suy luận không đếm ngược: chơi một mình theo nhịp của bạn, hoặc rủ bạn bè vào cùng phá án.",
     /** Đơn vị đếm màn trên thẻ game (manifest chọn `unit`, mặc định `levels`). */
     units: {
       levels: "{{count}} màn",
@@ -64,7 +126,7 @@ export const viArcade = {
       /** Số vụ đã phá trong một nhóm độ khó. */
       groupProgress: "Đã phá {{solved}}/{{total}}",
     },
-    /** Thẻ lời dẫn đầu vụ (cột phải trên màn rộng, trong hồ sơ vụ án trên màn hẹp). */
+    /** Mảnh giấy ghi chú đầu khu thẻ: câu hỏi của vụ + lời dẫn + dữ kiện vụ án. */
     intro: {
       label: "Lời dẫn vụ án",
     },
@@ -189,27 +251,30 @@ export const viArcade = {
       zoomIn: "Phóng to bản đồ",
       zoomOut: "Thu nhỏ bản đồ",
     },
-    tray: {
-      label: "Khay nhân vật",
-      hint: "Chọn một quân rồi chạm ô trên bản đồ để đặt.",
+    /**
+     * Khu thẻ nghi phạm (CR-029): mỗi quân một ảnh dán + bong bóng manh mối, kéo thẳng lên bản đồ.
+     * Dòng trạng thái (đang cầm / đánh dấu / gợi ý) đọc cho trình đọc màn hình.
+     */
+    deck: {
+      label: "Hồ sơ nghi phạm",
+      hint: "Kéo thẻ lên bản đồ, hoặc chạm thẻ rồi chạm một ô.",
       holding: "Đang cầm {{name}}: chạm một ô để đặt.",
-      holdingPlaced: "Đang cầm {{name}}: chạm ô khác để đổi chỗ, chạm lại để cất về khay.",
+      holdingPlaced: "Đang cầm {{name}}: chạm ô khác để đổi chỗ, chạm lại thẻ để cất về.",
       marking: "Đang đánh dấu: chạm ô trống để gạch ✗ hoặc bỏ gạch.",
       placed: "{{placed}}/{{total}} đã đặt",
-      onBoard: "đã đặt",
-      selected: "đang cầm",
-      putBack: "Cất về khay",
-      cluesOf: "Manh mối của {{name}}",
-    },
-    /** Hồ sơ vụ án (ngăn kéo trên màn hẹp): lời dẫn + dữ kiện + toàn bộ manh mối. */
-    caseFile: {
-      desc: "Vụ {{n}}. Mở lại hồ sơ bất cứ lúc nào bằng nút sổ tay ở thanh công cụ.",
-      back: "Ra bản đồ",
-      close: "Đóng hồ sơ",
-    },
-    clues: {
-      title: "Manh mối",
+      putBack: "Cất về",
+      /** Nhãn trên thẻ tang vật. */
       evidence: "Tang vật",
+      /** Con dấu trên ảnh thủ phạm sau khi phá án. */
+      culprit: "Thủ phạm",
+      /** Thẻ đã đặt: vị trí trên bản đồ (bản ngắn cho thẻ nhỏ trên điện thoại). */
+      at: "Hàng {{row}}, cột {{col}}",
+      atShort: "H{{row}} · C{{col}}",
+      notPlaced: "chưa đặt",
+      selected: "đang cầm",
+      /** Nhãn đọc của thẻ: các câu manh mối kèm trạng thái. */
+      clues: "Manh mối: {{list}}",
+      clueWithState: "{{text}} ({{state}})",
     },
     actions: {
       mark: "Đánh dấu ✗",
@@ -220,7 +285,6 @@ export const viArcade = {
       howTo: "Cách chơi",
       cases: "Các vụ án",
       timer: "Thời gian",
-      caseFile: "Hồ sơ vụ án: lời dẫn và toàn bộ manh mối",
     },
     hint: {
       wrong: "{{name}} đang đứng sai chỗ, nhấc ra thử lại nhé.",
@@ -244,6 +308,54 @@ export const viArcade = {
       replay: "Chơi lại vụ này",
       allDone: "Bạn đã phá hết các vụ án hiện có!",
     },
+    /** Phá Án chơi chung (CR-029). */
+    coop: {
+      /** Mã lỗi của mô-đun co-op (`CHALK_DETECTIVE_COOP_ERRORS`) + `internal` của server. */
+      reasons: {
+        solved: "Vụ này đã phá xong rồi.",
+        "unknown-piece": "Quân này không có trong vụ.",
+        "out-of-board": "Ô này nằm ngoài bản đồ.",
+        "not-ready": "Chưa xếp đúng hết mọi người nên chưa buộc tội được.",
+        "not-suspect": "Đây không phải nghi phạm của vụ.",
+        "already-accused": "Người này đã bị buộc tội sai rồi.",
+        "unknown-case": "Không tìm thấy vụ án này.",
+        internal: "Máy chủ gặp lỗi, thử lại nhé.",
+      },
+      /** Thông báo ngắn theo sự kiện của phòng. */
+      events: {
+        start: "{{name}} đã mở {{case}}.",
+        reset: "{{name}} đã xoá hết bản đồ.",
+        wrong: "{{name}} buộc tội sai {{piece}}.",
+        solved: "Cả nhóm đã phá án!",
+        solvedBy: "{{name}} đã chỉ ra thủ phạm.",
+      },
+      sharedTime: "Thời gian cả nhóm",
+      solvedBy: "Người buộc tội đúng: {{name}}",
+      next: "Mở vụ tiếp theo",
+      replay: "Chơi lại vụ này",
+      pick: "Chọn vụ khác",
+      waitHost: "Chờ chủ phòng mở vụ mới…",
+      sending: "Đang gửi…",
+      changeCase: "Đổi vụ",
+      /** Danh sách vụ khi đang ở phòng. */
+      browse: {
+        title: "Đang ở phòng {{code}}",
+        playing: "Cả phòng đang chơi {{case}}.",
+        lobby: "Phòng chưa mở vụ nào.",
+        host: "Chọn một vụ để cả phòng cùng chơi.",
+        guest: "Chỉ chủ phòng chọn được vụ.",
+        back: "Về vụ đang chơi",
+      },
+      hostOnly: "Chỉ chủ phòng chọn được vụ.",
+      joinHint: "Mở một vụ rồi bấm “Chơi cùng bạn” để tạo phòng và mời bạn vào cùng phá.",
+    },
+    /** Thống kê theo tài khoản (chỉ hiện khi đã đăng nhập). */
+    stats: {
+      label: "Thống kê của bạn",
+      since: "Chơi từ {{date}}",
+      solved: "Đã phá {{count}} vụ",
+      coop: "{{count}} lần phá cùng bạn",
+    },
     howTo: {
       title: "Cách chơi",
       intro: "Có người đã lấy mất một món đồ. Hãy xếp mọi người vào bản đồ cho đúng.",
@@ -256,7 +368,7 @@ export const viArcade = {
         culprit: "Thủ phạm là nghi phạm duy nhất ở cùng phòng với tang vật.",
       },
       controls:
-        "Chạm quân ở khay rồi chạm ô để đặt (hoặc kéo thả). Chạm quân trên bản đồ để nhấc lên. Bật Đánh dấu ✗ để gạch ô đã loại.",
+        "Kéo thẻ nghi phạm lên bản đồ (hoặc chạm thẻ rồi chạm ô để đặt). Chạm quân trên bản đồ để nhấc lên. Bật Đánh dấu ✗ để gạch ô đã loại.",
       close: "Đóng",
       gotIt: "Bắt đầu phá án",
     },

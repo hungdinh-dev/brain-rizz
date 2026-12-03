@@ -1,6 +1,8 @@
+import { ARCADE_ROOM_NAME } from "@brain-rizz/arcade";
 import { BRAIN_TEST_ROOM_NAME, ROOM_NAME } from "@brain-rizz/shared";
 import { defineRoom, defineServer, monitor, playground, WebSocketTransport } from "colyseus";
 import { adminRouter } from "./admin/routes";
+import { ArcadeRoom } from "./rooms/ArcadeRoom";
 import { BrainTestRoom } from "./rooms/BrainTestRoom";
 import { PartyRoom } from "./rooms/PartyRoom";
 
@@ -32,6 +34,8 @@ const server = defineServer({
   rooms: {
     [ROOM_NAME]: defineRoom(PartyRoom),
     [BRAIN_TEST_ROOM_NAME]: defineRoom(BrainTestRoom),
+    // Phòng chơi chung khu Arcade (ADR 0020): một loại phòng cho mọi game co-op.
+    [ARCADE_ROOM_NAME]: defineRoom(ArcadeRoom),
   },
 
   express: (app) => {

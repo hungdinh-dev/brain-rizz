@@ -2,14 +2,14 @@
 
 Bản đồ toàn bộ repo `brain-rizz`: mỗi file làm gì, và **muốn sửa một thứ thì mở file nào**. Không liệt kê `node_modules/`, `dist/`, `.turbo/` (sinh tự động, không sửa tay).
 
-Cập nhật: 2026-12-03 (CR-028 khu Arcade + Phá Án; trước đó CR-017, CR-018, CR-019). Khi thêm, xoá hay đổi tên thư mục thì sửa lại file này.
+Cập nhật: 2026-12-03 (CR-029 phòng chơi chung Arcade + con trỏ + thống kê; CR-028 khu Arcade + Phá Án; trước đó CR-017, CR-018, CR-019). Khi thêm, xoá hay đổi tên thư mục thì sửa lại file này.
 
 ## Tổng quan
 
 | Thư mục | Vai trò | Ai dùng |
 | --- | --- | --- |
 | `packages/shared/` | **Logic game dùng chung**: sinh câu đố, tính điểm, giao thức tin nhắn | Cả web và server |
-| `packages/arcade/` | **Logic game khu Arcade** (game ngoài vòng chơi Brain Rizz, CR-028): dữ liệu màn, bộ giải, kiểm đáp án | Web (trang `/arcade/…`) |
+| `packages/arcade/` | **Logic game khu Arcade** (game ngoài vòng chơi Brain Rizz, CR-028): dữ liệu màn, bộ giải, kiểm đáp án; khung phòng chơi chung `coop/` (CR-029) | Web (trang `/arcade/…`), server (phòng `arcade`) |
 | `apps/server/` | **Game server** (Colyseus): trọng tài — phòng, đồng hồ, chấm điểm | Chạy trên Fly.io / Render |
 | `apps/web/` | **Client** trong trình duyệt: giao diện, minigame (không có 3D — ADR 0010) | Người chơi |
 | `assets/` | File gốc đồ hoạ, âm thanh (không ship trực tiếp) | Khi làm art |
@@ -107,7 +107,12 @@ brain-rizz/
 │  │                           cellRoom/isBlocked, solveCase rẽ nhánh theo tập lựa chọn nhỏ nhất + cache bản đồ, checkPlacement,
 │  │                           clueStatus, factStatus, culpritOf, nextHint), cases.ts (30 vụ tự sáng tác, 4×4 → 12×12),
 │  │                           chalk-detective.test.ts (mỗi vụ đúng một lời giải + một thủ phạm, manh mối thừa ≤ 1, gợi ý
-│  │                           giải hết vụ, thời gian giải/gợi ý)
+│  │                           giải hết vụ, thời gian giải/gợi ý), coop.ts (mô-đun chơi chung CR-029: state + hành động
+│  │                           place/remove/mark/unmark/reset/accuse, 1–4 người) + coop.test.ts
+│  ├─ coop/                    ★ KHUNG PHÒNG CHƠI CHUNG (CR-029, ADR 0020) dùng cho mọi game Arcade: types.ts (CoopGameModule:
+│  │                           paramsSchema/actionSchema/create/apply/result, thuần + tất định), protocol.ts (zod tin client
+│  │                           ↔ server, ARCADE_ROOM_NAME, mã lỗi vào phòng, giới hạn con trỏ, ARCADE_RECONNECT_WINDOW_S)
+│  │                           + test, registry.ts (COOP_GAMES — game mới chơi chung: thêm mô-đun + một dòng ở đây), index.ts
 │  └─ index.ts                 Xuất các game Arcade (game mới: thư mục mới + một dòng export)
 │
 ├─ apps/server/                ★ GAME SERVER (Colyseus) — trọng tài
@@ -124,22 +129,29 @@ brain-rizz/
 │  │  ├─ rooms/BotDriver.ts    Bot của một phòng (CR-016): danh sách bot (mức, model, RNG), hành vi theo pha (sẵn sàng,
 │  │  │                        "Đã hiểu" sau 1–3 giây, trả lời theo planBotAnswer + judgeBotAnswer, biểu cảm qua
 │  │  │                        ChatRelay), hẹn giờ trên this.clock (PartyRoom huỷ cùng clearTimers)
+│  │  ├─ rooms/ArcadeRoom.ts   Phòng chơi chung Arcade (CR-029, ADR 0020): một loại phòng `arcade` chạy mô-đun co-op của
+│  │  │                        game (COOP_GAMES), chủ phòng chọn ván (start), kiểm + áp hành động, chuyển tiếp con trỏ
+│  │  │                        (≤ 30 tin/giây/người, trừ người gửi), giới hạn start/action 10 tin/giây, nối lại 45 s,
+│  │  │                        phá xong → ghi thống kê người có token (recordArcadeResult)
+│  │  ├─ rooms/CursorLimiter.ts  Bộ đếm tần suất theo người (cửa sổ 1 giây) dùng cho con trỏ và hành động Arcade
 │  │  ├─ rooms/messages.ts     parseMessage (zod → lỗi invalid), sendError, replyPong dùng chung
 │  │  ├─ rooms/loadout.ts      Kiểm sở hữu nhân vật + phụ kiện (CR-023, CR-024): resolveLoadout (thú khoá chưa mở
 │  │  │                        → khoi, phụ kiện lọc theo món đã có), dùng chung cho cả hai phòng
 │  │  ├─ rooms/schema/PartyState.ts   Dữ liệu đồng bộ xuống mọi máy (phòng + người chơi)
 │  │  ├─ rooms/schema/BrainState.ts   State phòng Kiểm tra não (khớp BrainStateView)
+│  │  ├─ rooms/schema/ArcadeState.ts  State phòng Arcade: gameId, phase, hostId, players (tên, nhân vật, màu con trỏ,
+│  │  │                        connected), snapshot (JSON state mô-đun) + version — không có userId
 │  │  ├─ store/ResultStore.ts  Interface ghi kết quả (verifyToken, saveBrainTest, saveMatchResults, loadCosmetics,
-│  │  │                        grantChalk, loadPartyConfig, isAdmin), bản rỗng
+│  │  │                        grantChalk, loadPartyConfig, isAdmin, recordArcadeResult), bản rỗng
 │  │  │                        (thiếu biến môi trường), bản RAM cho test, getResultStore/setResultStore
 │  │  ├─ store/SupabaseResultStore.ts  Bản thật: supabase-js + khoá secret, xác thực token bằng getClaims;
 │  │  │                        đọc `party_settings`, `admins` (CR-019); RPC `unlock_stats_for`, `grant_chalk`,
-│  │  │                        bảng `user_items` (CR-023, CR-024)
+│  │  │                        bảng `user_items` (CR-023, CR-024); RPC `arcade_record_solve_server` (CR-029)
 │  │  ├─ store/party-config-cache.ts  Đệm cấu hình trận party 30 giây (loadPartyConfig, invalidatePartyConfig)
 │  │  ├─ store/cosmetics-cache.ts     Đệm quyền đồ trang trí (thành tích + món) 60 giây theo người
 │  │  ├─ admin/routes.ts       Route admin (CR-019): GET /admin/rooms, POST /admin/config/reload; Bearer token
 │  │  │                        Supabase + isAdmin, CORS, 401/403/503
-│  │  ├─ app.config.ts         Đăng ký room, route /healthz, /monitor, /playground, /admin/*
+│  │  ├─ app.config.ts         Đăng ký room (party, brain-test, arcade), route /healthz, /monitor, /playground, /admin/*
 │  │  └─ index.ts              Khởi động server (hầu như không cần sửa)
 │  ├─ test/PartyRoom.test.ts   Test phòng chơi với server thật
 │  ├─ test/PartyChat.test.ts   Test chat: phát tin, lọc, giới hạn tần suất, chat tắt, pha chơi, lịch sử khi nối lại
@@ -150,6 +162,9 @@ brain-rizz/
 │  ├─ test/PartyBots.test.ts  Test bot (CR-016): quyền + pha của addBot/removeBot/setBotLevel, bot nhường ghế (+ tin
 │  │                           botYielded), người tạo giữ màu/nhân vật, không làm chủ phòng, hết người thật thì đóng
 │  │                           phòng, điểm khớp planBotAnswer, ghi botCount
+│  ├─ test/ArcadeRoom.test.ts  Test phòng Arcade: vào/rời, chủ phòng, start/action, lỗi, con trỏ + giới hạn, giới hạn
+│  │                           hành động, nối lại, sai loại phòng, phá xong
+│  ├─ test/ArcadeStats.test.ts  Test ghi thống kê Arcade: chỉ người có token, coop theo số người, store lỗi
 │  ├─ test/BrainTestRoom.test.ts  Test Kiểm tra não: đủ 5 game, chấm, hết giờ, lưu/guest/no-db/failed, rớt mạng
 │  ├─ test/Cosmetics.test.ts  Test resolveLoadout, đệm quyền 60 s, grantChalk của store RAM (CR-023, CR-024)
 │  ├─ test/PartyCosmetics.test.ts  Test thú khoá + phụ kiện khi vào phòng / setProfile (có/không token, store lỗi,
@@ -315,21 +330,42 @@ brain-rizz/
 │  │  │                        khung 720×1280
 │  │  ├─ arcade/               ★ KHU ARCADE (CR-028, ADR 0019): trang HTML riêng, không qua App.tsx / nav.store
 │  │  │  ├─ shell/             boot.tsx (i18n + namespace `arcade`, theme, CSS, render), ArcadeShell (thanh trên: về
-│  │  │  │                     Brain Rizz / Arcade, theme, ngôn ngữ; Toaster), time.ts (định dạng đồng hồ)
-│  │  │  ├─ hub/               Trang `/arcade/`: main.tsx, HubPage (thẻ game từ manifest, tiến độ trên máy)
+│  │  │  │                     Brain Rizz / Arcade, nhạc nền + âm thanh hiệu ứng (MusicBar gọn), theme, ngôn ngữ;
+│  │  │  │                     Toaster), time.ts (định dạng đồng hồ)
+│  │  │  ├─ hub/               Trang `/arcade/`: main.tsx, HubPage (thẻ game từ manifest, tiến độ trên máy),
+│  │  │  │                     ComingSoonCard (thẻ game sắp có), posters/ChalkDetectivePoster.tsx (poster SVG của Phá Án)
+│  │  │  ├─ coop/              ★ PHÒNG CHƠI CHUNG ARCADE (CR-029, ADR 0020), dùng chung mọi game; feature khác import qua
+│  │  │  │                     index.ts. room-store.ts (zustand: trạng thái kết nối, người chơi, ván đã parse, đang chờ;
+│  │  │  │                     tín hiệu event/error/lost; ArcadeJoinError), room-api.ts (cửa tải lười: create/join/enter/
+│  │  │  │                     leave, gửi start/action/cursor — chưa vào phòng thì không tải SDK), room-connection.ts
+│  │  │  │                     (CHUNK LƯỜI: Colyseus SDK + zod, token Supabase sẵn có, nối lại bằng token trong
+│  │  │  │                     sessionStorage, mất phòng → `lost`) + test, cursor-bus.ts (vị trí con trỏ ngoài React,
+│  │  │  │                     approach() nội suy) + test, CursorLayer.tsx (con trỏ kiểu Figma: DOM/SVG + transform, portal
+│  │  │  │                     vào body, nhãn lật khi sát mép), use-cursor-sender.ts (gửi ≤ 20 lần/giây, ẩn khi rời vùng /
+│  │  │  │                     ẩn tab), invite.ts (`?room=MÃ`) + test, components/{RoomChip, RoomDialog (mã, link mời,
+│  │  │  │                     người chơi, rời phòng), RoomPlayers (SeatAvatar viền màu con trỏ), JoinRoomForm, NameDialog}
+│  │  │  ├─ stats/             Thống kê Arcade theo tài khoản (CR-029): stats.ts (parse, mergeStatsIntoSave) + test,
+│  │  │  │                     stats-api.ts (RPC arcade_my_stats / arcade_record_play / arcade_record_solve, tải
+│  │  │  │                     supabase-js lười) + test
 │  │  │  ├─ i18n/              vi.ts (nguồn), en.ts (ép đủ khoá), index.ts (nạp namespace `arcade`), cases.vi.ts +
 │  │  │  │                     cases.en.ts (tiêu đề + lời dẫn từng vụ Phá Án) + cases.test.ts (đủ khoá cho mọi vụ)
 │  │  │  └─ games/             types.ts (ArcadeGameManifest); mỗi game một thư mục, manifest.ts gom bằng import.meta.glob
-│  │  │     └─ chalk-detective/  Phá Án `/arcade/chalk-detective/`: main.tsx, ChalkDetectivePage (chọn vụ ⇄ chơi),
-│  │  │                       CaseGame (một vụ, vừa một màn hình không cuộn trang: bản đồ, khay, manh mối, thủ phạm, phá án), play-state.ts (đặt/nhấc/✗,
+│  │  │     └─ chalk-detective/  Phá Án `/arcade/chalk-detective/`: main.tsx, ChalkDetectivePage (chọn vụ ⇄ chơi, một
+│  │  │                       mình hoặc trong phòng chung; link mời, hỏi tên, thống kê tài khoản), CaseBoard.tsx (giao diện
+│  │  │                       một vụ vừa một màn hình: bản đồ, thẻ, thủ phạm — không giữ state ván), CaseGame (chơi một
+│  │  │                       mình: reducer, đồng hồ, hoàn tác, lưu), CoopCaseGame (chơi chung: state từ server, gửi hành
+│  │  │                       động, con trỏ), cursor-surfaces.ts (mặt `board` / `tray` cho con trỏ) + test,
+│  │  │                       use-coop-signals.ts (sự kiện phòng → âm thanh + toast), use-account-stats.ts, sound.ts,
+│  │  │                       play-state.ts (đặt/nhấc/✗,
 │  │  │                       hoàn tác) + test, storage.ts (vụ đã phá, kỷ lục, ván dở `brain-rizz:arcade:chalk-detective`)
 │  │  │                       + test, stopwatch.ts + test, use-piece-drag.ts (kéo-thả pointer, tự cuộn khung khi phóng),
 │  │  │                       board-layout.ts (cỡ ô theo khung, tô màu phòng kề nhau khác họ màu) + test, use-board-zoom.ts
 │  │  │                       (cỡ bản đồ theo vùng còn lại + phóng to/kéo lưới ≥ 8: nút −/+, chụm hai ngón, giữ tâm), detective-text.ts (chữ manh
 │  │  │                       mối / dữ kiện, hàm thuần) + test, use-detective-text.ts, art.tsx (đồ vật, tang vật SVG), floor-art.tsx (nền nhà theo loại phòng: pattern SVG) + test,
-│  │  │                       components/{BoardView + test (nền nhà phủ đúng ô từng phòng), PieceTray, PieceToken, ClueList, GameControls, EndPanels, HowToDialog,
-│  │  │                       CaseSelect (nhóm + chip lọc độ khó), CaseIntro (thẻ lời dẫn), CaseFileSheet (hồ sơ vụ án
-│  │  │                       trên màn hẹp: lời dẫn + manh mối), TierBadge}
+│  │  │                       components/{BoardView + test (nền nhà phủ đúng ô từng phòng), SuspectDeck + SuspectCard (thẻ
+│  │  │                       nghi phạm kiểu polaroid), CaseNote (lời dẫn), StatusMark, PieceToken, GameControls, EndPanels,
+│  │  │                       HowToDialog, CaseSelect (nhóm + chip lọc độ khó, khe `aside`), RoomPanels (ô nhập mã phòng,
+│  │  │                       khung "đang ở phòng"), AccountStats (chơi từ ngày, số vụ đã phá, phá cùng bạn), TierBadge}
 │  │  ├─ components/
 │  │  │  ├─ ui/                Component shadcn đã chỉnh kiểu nhãn dán (button, input, card, toggle-group, tabs, alert-dialog, dialog,
 │  │  │  │                     skeleton (`tone` card / board, CR-025), slider, sheet, switch…)
@@ -383,6 +419,8 @@ brain-rizz/
 │  │  │                        muốn → về menu + toast; nối lại bị từ chối / tin `closing` → client tự đóng (khung đóng
 │  │  │                        của server bị Render nuốt); create-party.test.ts, resume-party.test.ts, leave-room.test.ts,
 │  │  │                        room-lost.test.ts (giả lập Colyseus)
+│  │  ├─ net/room-close.ts     closeRoom / closeConnection / stopFailedReconnect (ADR 0018) dùng chung cho phòng party và
+│  │  │                        phòng chơi chung Arcade (`arcade/coop/room-connection.ts`)
 │  │  ├─ net/lazy-connection.ts Cửa tải lười của connection.ts cho App + trang chủ (createParty, joinParty, resumeParty
 │  │  │                        — không có token nối lại thì không tải chunk), giữ Colyseus + zod ngoài gói đầu + test
 │  │  ├─ net/gacha-api.ts      RPC phấn + máy quay (my_wallet, claim_daily_chalk, gacha_pull, my_items, gacha_history) + test
@@ -455,8 +493,11 @@ brain-rizz/
 │  │                           gacha_pull, my_items, gacha_history, my_unlock_stats, grant_chalk + unlock_stats_for
 │  │                           (service role), thay submit_practice_result; hằng số đánh dấu /* @economy … */ (test
 │  │                           shared cosmetics/migration.test.ts so với economy.ts); chạy trước khi deploy server + web
-│  └─ 20261121000000_public_disabled_games.sql  RPC công khai party_disabled_games (chỉ trả danh sách game admin
-│                              tắt) cho Luyện tập; chạy lúc nào cũng được, thiếu hàm thì web hiện đủ danh mục
+│  ├─ 20261121000000_public_disabled_games.sql  RPC công khai party_disabled_games (chỉ trả danh sách game admin
+│  │                           tắt) cho Luyện tập; chạy lúc nào cũng được, thiếu hàm thì web hiện đủ danh mục
+│  └─ 20261203000000_arcade_stats.sql  Thống kê Arcade (CR-029, ADR 0020): arcade_stats, arcade_level_results (RLS, không
+│                              policy); RPC arcade_record_play, arcade_record_solve, arcade_my_stats,
+│                              arcade_record_solve_server (service role); chạy trước khi deploy server + web
 │
 ├─ docs/                       Tài liệu, chia theo chủ đề — mục lục: docs/README.md
 │  ├─ README.md                Mục lục tài liệu, bản đồ SDLC, quy ước đặt tài liệu mới
@@ -556,6 +597,8 @@ brain-rizz/
 | Bật/tắt hiệu ứng chuyển động, đọc "giảm chuyển động" | `apps/web/src/features/motion/` (không tự đọc `matchMedia`); biến thể `motion-safe`/`motion-reduce` trong `styles/globals.css` |
 | Hình minh hoạ cách chơi, nội dung màn Hướng dẫn của một game | `apps/web/src/games/<id>/locales.ts` + `…HowTo.tsx` (gán `Illustration` trong `index.ts`); hình động: `…Demo.tsx` (gán `Demo` lazy), khung diễn chung `games/_shared/demo/`, đặc tả `docs/01-product/ui-ux.md` mục 6.11 |
 | Thanh tải trên đầu trang, khung xương khi tải | `apps/web/src/stores/top-loading.store.ts` (`useLoadingWhile`), `components/common/{TopLoadingBar,ScreenSkeleton}.tsx`, `components/ui/skeleton.tsx` (`tone`); đặc tả ui-ux mục 6.13 |
+| Cho một game Arcade chơi chung được (CR-029, ADR 0020) | Mô-đun `packages/arcade/src/<game>/coop.ts` (+ test) và một dòng trong `packages/arcade/src/coop/registry.ts`; web: dùng `apps/web/src/arcade/coop/` (phòng, mời, `CursorLayer`) như `CoopCaseGame.tsx`; server không phải sửa (deploy lại để nạp mô-đun) |
+| Sửa phòng chung Arcade / con trỏ / thống kê tài khoản | Server: `apps/server/src/rooms/ArcadeRoom.ts`; giao thức: `packages/arcade/src/coop/protocol.ts`; web: `apps/web/src/arcade/coop/`, `arcade/stats/`; DB: `supabase/migrations/20261203000000_arcade_stats.sql` |
 | Game bị quản trị viên tắt ở Luyện tập | `apps/web/src/lib/enabled-games.ts`, `features/practice/enabled-games.ts`; RPC `party_disabled_games` trong `supabase/migrations/20261121000000_public_disabled_games.sql` |
 | Trống quay dọc chọn game (CR-017) | Hình học: `apps/web/src/features/game-select/drum.ts`; hiển thị: `components/Drum.tsx`; biểu tượng riêng cho game: trường `Icon` của `GameClient` (`games/<id>/index.ts`), không có thì dùng `Illustration` |
 | Danh mục 15 game ở màn Chọn game (thẻ "Sắp có") | `apps/web/src/features/game-select/catalog.ts` + tên ở i18n `catalog.<id>` |

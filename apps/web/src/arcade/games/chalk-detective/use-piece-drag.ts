@@ -25,18 +25,23 @@ function cellUnder(x: number, y: number): Cell | null {
  * trình duyệt không cuộn trang giữa chừng. Bóng quân đi theo ngón tay được dời trực tiếp qua
  * `ghostRef` (không render lại mỗi lần di chuyển). Thả lên ô → `onDrop(piece, ô)`, thả ra ngoài
  * bản đồ → `onDrop(piece, null)`. Sau một lần kéo, `consumeClick()` báo để bỏ qua cú click trình
- * duyệt bắn ra khi nhả chuột.
+ * duyệt bắn ra khi nhả chuột. `onLift(piece)` chạy đúng một lần lúc cú kéo bắt đầu (tiếng nhấc quân).
  */
-export function usePieceDrag(onDrop: (piece: PieceId, cell: Cell | null) => void) {
+export function usePieceDrag(
+  onDrop: (piece: PieceId, cell: Cell | null) => void,
+  onLift?: (piece: PieceId) => void,
+) {
   const [ghost, setGhost] = useState<DragGhost | null>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
   const onDropRef = useRef(onDrop);
+  const onLiftRef = useRef(onLift);
   const justDragged = useRef(false);
   const cleanup = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     onDropRef.current = onDrop;
-  }, [onDrop]);
+    onLiftRef.current = onLift;
+  }, [onDrop, onLift]);
 
   // Rời màn giữa lúc kéo: gỡ listener.
   useEffect(() => () => cleanup.current?.(), []);
@@ -72,6 +77,7 @@ export function usePieceDrag(onDrop: (piece: PieceId, cell: Cell | null) => void
         if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_THRESHOLD) return;
         active = true;
         setGhost({ piece, x: ev.clientX, y: ev.clientY });
+        onLiftRef.current?.(piece);
         point = { x: ev.clientX, y: ev.clientY };
         frame = requestAnimationFrame(autoScroll);
         return;

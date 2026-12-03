@@ -15,7 +15,8 @@
     "clean": "rm -rf dist .turbo"
   },
   "dependencies": {
-    "@brain-rizz/shared": "workspace:*"
+    "@brain-rizz/shared": "workspace:*",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

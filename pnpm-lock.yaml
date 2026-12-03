@@ -39,6 +39,9 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
+      '@brain-rizz/arcade':
+        specifier: workspace:*
+        version: link:../../packages/arcade
       '@brain-rizz/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -154,6 +157,9 @@ importers:
       '@brain-rizz/shared':
         specifier: workspace:*
         version: link:../shared
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
     devDependencies:
       typescript:
         specifier: ^7.0.2

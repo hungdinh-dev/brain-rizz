@@ -1,4 +1,5 @@
 export { CHALK_DETECTIVE_CASES } from "./cases";
+export * from "./coop";
 export {
   cellItem,
   cellRoom,

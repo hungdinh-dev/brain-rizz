@@ -1,39 +1,33 @@
 import {
   EraserIcon,
   LightbulbIcon,
-  NotebookTextIcon,
+  LoaderCircleIcon,
   Redo2Icon,
   TimerIcon,
   Undo2Icon,
   ZoomInIcon,
   ZoomOutIcon,
 } from "lucide-react";
-import { type ComponentProps, type ReactNode, type Ref, useEffect, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatClock } from "@/arcade/shell/time";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { MarkArt } from "../art";
-import type { Stopwatch } from "../stopwatch";
+import type { BoardHistory } from "../CaseBoard";
 import type { BoardZoom } from "../use-board-zoom";
 
 interface ToolbarProps {
   markMode: boolean;
-  canUndo: boolean;
-  canRedo: boolean;
+  /** Hoàn tác / Làm lại; không có (chơi chung) thì ẩn hai nút. */
+  history?: BoardHistory;
   canReset: boolean;
   /** Nút −/+ phóng bản đồ (chỉ hiện khi lưới lớn có nấc phóng). */
   zoom: BoardZoom;
-  /** Nút Hồ sơ: đóng hồ sơ thì tiêu điểm trở về đây. */
-  caseFileRef?: Ref<HTMLButtonElement>;
   className?: string;
   onToggleMark(): void;
-  onUndo(): void;
-  onRedo(): void;
   onHint(): void;
   onReset(): void;
-  /** Mở hồ sơ vụ án (lời dẫn + toàn bộ manh mối). Nút chỉ hiện dưới `lg`: màn rộng đã có cột phải. */
-  onCaseFile(): void;
 }
 
 /** Nút vuông chỉ có hình: tên nút cho trình đọc màn hình + chú thích khi rê chuột. */
@@ -61,23 +55,19 @@ function ToolButton({
 }
 
 /**
- * Hàng nút hình (một dòng): Đánh dấu ✗ (bật/tắt), Hoàn tác, Làm lại, Gợi ý, Xoá hết; bên phải là
- * −/+ phóng bản đồ (lưới lớn) và Hồ sơ vụ án (dưới `lg`).
+ * Hàng nút hình (một dòng): Đánh dấu ✗ (bật/tắt), Hoàn tác, Làm lại (chỉ chơi một mình), Gợi ý,
+ * Xoá hết; bên phải là −/+ phóng bản đồ (lưới lớn). Tiếng: nút thường kêu qua `data-sfx`; Gợi ý tự
+ * phát tiếng riêng.
  */
 export function Toolbar({
   markMode,
-  canUndo,
-  canRedo,
+  history,
   canReset,
   zoom,
-  caseFileRef,
   className,
   onToggleMark,
-  onUndo,
-  onRedo,
   onHint,
   onReset,
-  onCaseFile,
 }: ToolbarProps) {
   const { t } = useTranslation("arcade");
   return (
@@ -91,13 +81,26 @@ export function Toolbar({
         {/* Nét theo màu chữ của nút: nét mực cố định của MarkArt gần như vô hình trên nút tối */}
         <MarkArt className="size-6 stroke-current" />
       </ToolButton>
-      <ToolButton label={t("detective.actions.undo")} disabled={!canUndo} onClick={onUndo}>
-        <Undo2Icon />
-      </ToolButton>
-      <ToolButton label={t("detective.actions.redo")} disabled={!canRedo} onClick={onRedo}>
-        <Redo2Icon />
-      </ToolButton>
-      <ToolButton label={t("detective.actions.hint")} onClick={onHint}>
+      {history && (
+        <>
+          <ToolButton
+            label={t("detective.actions.undo")}
+            data-sfx="back"
+            disabled={!history.canUndo}
+            onClick={history.undo}
+          >
+            <Undo2Icon />
+          </ToolButton>
+          <ToolButton
+            label={t("detective.actions.redo")}
+            disabled={!history.canRedo}
+            onClick={history.redo}
+          >
+            <Redo2Icon />
+          </ToolButton>
+        </>
+      )}
+      <ToolButton label={t("detective.actions.hint")} data-sfx="none" onClick={onHint}>
         <LightbulbIcon />
       </ToolButton>
       <ToolButton label={t("detective.actions.reset")} disabled={!canReset} onClick={onReset}>
@@ -122,21 +125,74 @@ export function Toolbar({
           </ToolButton>
         </>
       )}
-      <ToolButton
-        ref={caseFileRef}
-        label={t("detective.actions.caseFile")}
-        variant="secondary"
-        className="lg:hidden"
-        onClick={onCaseFile}
-      >
-        <NotebookTextIcon />
-      </ToolButton>
     </div>
   );
 }
 
-/** Đồng hồ ván: tự đọc `Stopwatch` mỗi giây (chỉ component này render lại theo giờ). */
-export function Clock({ watch, className }: { watch: Stopwatch; className?: string }) {
+interface StatusBarProps {
+  /** Dòng trạng thái (đang cầm / đánh dấu / gợi ý), đọc cho trình đọc màn hình. */
+  status: string;
+  placed: number;
+  total: number;
+  /** Có khi đang cầm một quân đã đặt: nút cất quân về. */
+  onPutBack?: () => void;
+  /** Chơi chung: lệnh vừa gửi đang chờ server (vòng quay nhỏ, chỉ hiện khi chờ lâu hơn ~0,3 s). */
+  busy?: boolean;
+  className?: string;
+}
+
+/**
+ * Dòng trạng thái viết phấn ngay trên bảng: hướng dẫn thao tác hiện tại, nút "Cất về" khi đang cầm
+ * quân đã đặt, số quân đã đặt. Dưới `lg` cao cố định hai dòng chữ nhỏ để bản đồ không co giãn mỗi
+ * lần đổi trạng thái.
+ */
+export function StatusBar({ status, placed, total, onPutBack, busy, className }: StatusBarProps) {
+  const { t } = useTranslation("arcade");
+  return (
+    <div className={cn("flex h-8 items-center gap-2 lg:h-auto lg:min-h-9", className)}>
+      <p
+        role="status"
+        aria-live="polite"
+        className="line-clamp-2 min-w-0 flex-1 text-xs leading-4 font-semibold text-chalk lg:text-sm lg:leading-5"
+      >
+        {status}
+      </p>
+      {onPutBack && (
+        <Button
+          variant="chalk"
+          size="sm"
+          // Tiếng cất quân do màn chơi tự phát
+          data-sfx="none"
+          className="h-8 shrink-0 px-2.5"
+          onClick={onPutBack}
+        >
+          <Undo2Icon />
+          {t("detective.deck.putBack")}
+        </Button>
+      )}
+      {busy !== undefined && (
+        <LoaderCircleIcon
+          role="img"
+          aria-label={t("detective.coop.sending")}
+          aria-hidden={!busy}
+          className={cn(
+            "size-4 shrink-0 text-chalk transition-opacity",
+            busy ? "opacity-100 delay-300 motion-safe:animate-spin" : "opacity-0",
+          )}
+        />
+      )}
+      <span className="shrink-0 rounded-full bg-board-shade px-2.5 py-1 text-xs font-bold text-chalk tabular-nums">
+        {t("detective.deck.placed", { placed, total })}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Đồng hồ ván: tự đọc `watch.elapsed()` mỗi nửa giây (chỉ component này render lại theo giờ).
+ * Một mình: `Stopwatch` trên máy; chơi chung: tính từ giờ server bắt đầu ván.
+ */
+export function Clock({ watch, className }: { watch: { elapsed(): number }; className?: string }) {
   const { t } = useTranslation("arcade");
   const [ms, setMs] = useState(() => watch.elapsed());
   useEffect(() => {

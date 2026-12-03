@@ -221,6 +221,8 @@ export const BoardView = memo(function BoardView({
           >
             {/* biome-ignore lint/a11y/noStaticElementInteractions: chỉ chuyển phím mũi tên cho các ô (nút) bên trong */}
             <div
+              // Lưới ô: lớp con trỏ chơi chung quy đổi toạ độ ô ↔ màn hình theo khung này
+              data-board-grid
               className="grid size-full"
               onKeyDown={onGridKeyDown}
               style={{
@@ -388,6 +390,8 @@ const BoardCell = memo(function BoardCell({
     <button
       type="button"
       data-cell={cellKey(cell)}
+      // Tiếng nhấc / đặt / gạch ô do màn chơi tự phát theo kết quả (`sound.ts`)
+      data-sfx="none"
       aria-label={label}
       aria-pressed={isSelected ? true : undefined}
       tabIndex={tabbable ? 0 : -1}

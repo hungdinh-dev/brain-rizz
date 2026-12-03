@@ -66,4 +66,9 @@ export const STORAGE_KEYS = {
   petsSeen: "brain-rizz:pets-seen",
   /** Arcade · Phá Án (chalk-detective) (CR-028, JSON): vụ đã phá + thời gian tốt nhất, ván đang chơi dở. */
   arcadeChalkDetective: "brain-rizz:arcade:chalk-detective",
+  /**
+   * sessionStorage: phòng chơi chung Arcade đang ở (CR-029, JSON `{ code, token }`): tải lại trang
+   * thì nối lại đúng ghế cũ (token nối lại chỉ dùng được trong 45 s server giữ chỗ).
+   */
+  arcadeReconnect: "brain-rizz:arcade:reconnect",
 } as const;

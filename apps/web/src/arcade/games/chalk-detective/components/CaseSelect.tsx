@@ -23,13 +23,15 @@ interface CaseSelectProps {
   save: DetectiveSave;
   onOpen(caseId: string): void;
   onHowTo(): void;
+  /** Phần thêm dưới tiêu đề (thống kê tài khoản, vào phòng bằng mã / khung phòng chơi chung). */
+  aside?: ReactNode;
 }
 
 /**
  * Màn chọn vụ: mọi vụ mở sẵn, nhóm theo độ khó (chip lọc một mức). Thẻ hiện số vụ, tiêu đề, độ
  * khó, cỡ lưới, tang vật, trạng thái, thời gian tốt nhất. Số vụ ("Vụ N") theo thứ tự trong dữ liệu.
  */
-export function CaseSelect({ cases, save, onOpen, onHowTo }: CaseSelectProps) {
+export function CaseSelect({ cases, save, onOpen, onHowTo, aside }: CaseSelectProps) {
   const { t } = useTranslation("arcade");
   const [filter, setFilter] = useState<CaseTier | "all">("all");
   const numbered = cases.map((def, i) => ({ def, n: i + 1 }));
@@ -53,6 +55,8 @@ export function CaseSelect({ cases, save, onOpen, onHowTo }: CaseSelectProps) {
           {t("detective.actions.howTo")}
         </Button>
       </header>
+
+      {aside}
 
       {groups.length > 1 && (
         // Điện thoại: một hàng chip cuộn ngang sát mép màn; màn rộng: xuống dòng khi thiếu chỗ

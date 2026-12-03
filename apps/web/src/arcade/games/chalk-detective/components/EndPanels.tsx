@@ -1,7 +1,7 @@
 import type { CaseDef, PieceId } from "@brain-rizz/arcade";
 import type { CharacterId } from "@brain-rizz/shared";
 import { ArrowRightIcon, LayoutGridIcon, RotateCcwIcon, TrophyIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { formatClock } from "@/arcade/shell/time";
 import { Character } from "@/components/characters";
@@ -71,6 +71,8 @@ export function AccusePanel({ def, wrong, onAccuse, className }: AccusePanelProp
             <button
               key={id}
               type="button"
+              // Tiếng đúng / sai do màn chơi tự phát
+              data-sfx="none"
               disabled={crossed}
               aria-label={t("detective.accuse.pick", { name })}
               onClick={() => onAccuse(id)}
@@ -95,11 +97,21 @@ interface SolvedPanelProps {
   /** Số thứ tự vụ (từ 1), nhắc lại cùng tiêu đề vụ. */
   number: number;
   time: number;
-  best: number;
-  newBest: boolean;
+  /** Kỷ lục sau ván này; không có thì ẩn ô kỷ lục. */
+  best?: number;
+  newBest?: boolean;
+  /** Nhãn ô thời gian (mặc định "Thời gian"; chơi chung: "Thời gian cả nhóm"). */
+  timeLabel?: string;
+  /** Chơi chung: dòng "Người buộc tội đúng: …". */
+  byline?: string;
   onNext?: () => void;
-  onReplay(): void;
-  onExit(): void;
+  /**
+   * Thay hàng nút mặc định (Vụ tiếp theo / Về danh sách / Chơi lại), vd. chơi chung: chủ phòng mở
+   * vụ mới, người khác chờ. Có `actions` thì `onReplay` / `onExit` không dùng.
+   */
+  actions?: ReactNode;
+  onReplay?: () => void;
+  onExit?: () => void;
   className?: string;
 }
 
@@ -111,8 +123,11 @@ export function SolvedPanel({
   number,
   time,
   best,
-  newBest,
+  newBest = false,
+  timeLabel,
+  byline,
   onNext,
+  actions,
   onReplay,
   onExit,
   className,
@@ -160,47 +175,56 @@ export function SolvedPanel({
           <p className="text-sm font-semibold">
             {t("detective.solved.culprit", { name: text.pieceName(def.culprit) })}
           </p>
+          {byline && <p className="truncate text-[13px] font-bold text-ink/75">{byline}</p>}
         </div>
       </div>
       <dl className="relative grid grid-cols-2 gap-2">
         <div className="rounded-2xl border-[3px] border-ink bg-paper px-3 py-1.5">
-          <dt className="text-xs font-bold">{t("detective.solved.time")}</dt>
+          <dt className="text-xs font-bold">{timeLabel ?? t("detective.solved.time")}</dt>
           <dd className="font-display text-xl leading-none font-extrabold tabular-nums">
             {formatClock(time)}
           </dd>
         </div>
-        <div className="rounded-2xl border-[3px] border-ink bg-paper px-3 py-1.5">
-          <dt className="flex items-center gap-1 text-xs font-bold">
-            <TrophyIcon aria-hidden className="size-3.5" />
-            {t("detective.solved.best")}
-          </dt>
-          <dd className="flex flex-wrap items-center gap-1.5 font-display text-xl leading-none font-extrabold tabular-nums">
-            {formatClock(best)}
-            {newBest && (
-              <span className="fx-tag-pop rotate-3 rounded-lg border-2 border-ink bg-sun px-1.5 py-0.5 font-sans text-[11px] font-bold">
-                {t("detective.solved.newBest")}
-              </span>
-            )}
-          </dd>
-        </div>
-      </dl>
-      {!onNext && <p className="relative text-sm font-semibold">{t("detective.solved.allDone")}</p>}
-      <div className="relative flex flex-wrap gap-2">
-        {onNext && (
-          <Button size="sm" onClick={onNext}>
-            {t("detective.solved.next")}
-            <ArrowRightIcon />
-          </Button>
+        {best !== undefined && (
+          <div className="rounded-2xl border-[3px] border-ink bg-paper px-3 py-1.5">
+            <dt className="flex items-center gap-1 text-xs font-bold">
+              <TrophyIcon aria-hidden className="size-3.5" />
+              {t("detective.solved.best")}
+            </dt>
+            <dd className="flex flex-wrap items-center gap-1.5 font-display text-xl leading-none font-extrabold tabular-nums">
+              {formatClock(best)}
+              {newBest && (
+                <span className="fx-tag-pop rotate-3 rounded-lg border-2 border-ink bg-sun px-1.5 py-0.5 font-sans text-[11px] font-bold">
+                  {t("detective.solved.newBest")}
+                </span>
+              )}
+            </dd>
+          </div>
         )}
-        <Button variant="outline" size="sm" onClick={onExit}>
-          <LayoutGridIcon />
-          {t("detective.solved.back")}
-        </Button>
-        <Button variant="outline" size="sm" onClick={onReplay}>
-          <RotateCcwIcon />
-          {t("detective.solved.replay")}
-        </Button>
-      </div>
+      </dl>
+      {actions ?? (
+        <>
+          {!onNext && (
+            <p className="relative text-sm font-semibold">{t("detective.solved.allDone")}</p>
+          )}
+          <div className="relative flex flex-wrap gap-2">
+            {onNext && (
+              <Button size="sm" onClick={onNext}>
+                {t("detective.solved.next")}
+                <ArrowRightIcon />
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={onExit}>
+              <LayoutGridIcon />
+              {t("detective.solved.back")}
+            </Button>
+            <Button variant="outline" size="sm" onClick={onReplay}>
+              <RotateCcwIcon />
+              {t("detective.solved.replay")}
+            </Button>
+          </div>
+        </>
+      )}
     </section>
   );
 }
