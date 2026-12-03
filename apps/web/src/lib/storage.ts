@@ -64,4 +64,6 @@ export const STORAGE_KEYS = {
    * đây thì hiện hộp chúc mừng. Chưa có khoá = lần đầu (ghi lại, không chúc mừng thú mở sẵn).
    */
   petsSeen: "brain-rizz:pets-seen",
+  /** Arcade · Phá Án (chalk-detective) (CR-028, JSON): vụ đã phá + thời gian tốt nhất, ván đang chơi dở. */
+  arcadeChalkDetective: "brain-rizz:arcade:chalk-detective",
 } as const;

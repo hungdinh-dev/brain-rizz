@@ -13,6 +13,7 @@
     "clean": "rm -rf dist dist-share .turbo"
   },
   "dependencies": {
+    "@brain-rizz/arcade": "workspace:*",
     "@brain-rizz/shared": "workspace:*",
     "@colyseus/sdk": "^0.18.5",
     "@supabase/supabase-js": "^2.118.0",

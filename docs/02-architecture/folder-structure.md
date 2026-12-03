@@ -2,13 +2,14 @@
 
 Bản đồ toàn bộ repo `brain-rizz`: mỗi file làm gì, và **muốn sửa một thứ thì mở file nào**. Không liệt kê `node_modules/`, `dist/`, `.turbo/` (sinh tự động, không sửa tay).
 
-Cập nhật: 2026-11-19 (CR-017 trống quay dọc, CR-018 phòng 12 người, CR-019 trang quản trị). Khi thêm, xoá hay đổi tên thư mục thì sửa lại file này.
+Cập nhật: 2026-12-03 (CR-028 khu Arcade + Phá Án; trước đó CR-017, CR-018, CR-019). Khi thêm, xoá hay đổi tên thư mục thì sửa lại file này.
 
 ## Tổng quan
 
 | Thư mục | Vai trò | Ai dùng |
 | --- | --- | --- |
 | `packages/shared/` | **Logic game dùng chung**: sinh câu đố, tính điểm, giao thức tin nhắn | Cả web và server |
+| `packages/arcade/` | **Logic game khu Arcade** (game ngoài vòng chơi Brain Rizz, CR-028): dữ liệu màn, bộ giải, kiểm đáp án | Web (trang `/arcade/…`) |
 | `apps/server/` | **Game server** (Colyseus): trọng tài — phòng, đồng hồ, chấm điểm | Chạy trên Fly.io / Render |
 | `apps/web/` | **Client** trong trình duyệt: giao diện, minigame (không có 3D — ADR 0010) | Người chơi |
 | `assets/` | File gốc đồ hoạ, âm thanh (không ship trực tiếp) | Khi làm art |
@@ -99,6 +100,15 @@ brain-rizz/
 │  ├─ room-code.ts             Sinh và kiểm tra mã phòng 4 ký tự
 │  ├─ clock.ts                 Tính độ lệch giờ client ↔ server
 │  └─ index.ts                 Xuất mọi thứ ra ngoài (thêm file mới thì export ở đây)
+│
+├─ packages/arcade/src/        ★ LOGIC KHU ARCADE (CR-028, ADR 0019) — TS thuần, không chữ giao diện, tách khỏi GAMES
+│  ├─ chalk-detective/         Phá Án (id giữ `chalk-detective`): types.ts (hợp đồng dữ liệu + luật: 16 loại phòng, đồ vật,
+│  │                           manh mối cơ bản + nâng cao, dữ kiện `roomCount`, CaseTier 1–6, CaseDef), logic.ts (cellItem/
+│  │                           cellRoom/isBlocked, solveCase rẽ nhánh theo tập lựa chọn nhỏ nhất + cache bản đồ, checkPlacement,
+│  │                           clueStatus, factStatus, culpritOf, nextHint), cases.ts (30 vụ tự sáng tác, 4×4 → 12×12),
+│  │                           chalk-detective.test.ts (mỗi vụ đúng một lời giải + một thủ phạm, manh mối thừa ≤ 1, gợi ý
+│  │                           giải hết vụ, thời gian giải/gợi ý)
+│  └─ index.ts                 Xuất các game Arcade (game mới: thư mục mới + một dòng export)
 │
 ├─ apps/server/                ★ GAME SERVER (Colyseus) — trọng tài
 │  ├─ src/
@@ -303,6 +313,23 @@ brain-rizz/
 │  │  │  └─ types.ts           MinigameBridge (React ↔ Phaser), GameLocale (+ levelHints: câu nhắc theo mức), GameClient
 │  │  │                        (+ Demo tuỳ chọn, DemoProps — CR-021),
 │  │  │                        khung 720×1280
+│  │  ├─ arcade/               ★ KHU ARCADE (CR-028, ADR 0019): trang HTML riêng, không qua App.tsx / nav.store
+│  │  │  ├─ shell/             boot.tsx (i18n + namespace `arcade`, theme, CSS, render), ArcadeShell (thanh trên: về
+│  │  │  │                     Brain Rizz / Arcade, theme, ngôn ngữ; Toaster), time.ts (định dạng đồng hồ)
+│  │  │  ├─ hub/               Trang `/arcade/`: main.tsx, HubPage (thẻ game từ manifest, tiến độ trên máy)
+│  │  │  ├─ i18n/              vi.ts (nguồn), en.ts (ép đủ khoá), index.ts (nạp namespace `arcade`), cases.vi.ts +
+│  │  │  │                     cases.en.ts (tiêu đề + lời dẫn từng vụ Phá Án) + cases.test.ts (đủ khoá cho mọi vụ)
+│  │  │  └─ games/             types.ts (ArcadeGameManifest); mỗi game một thư mục, manifest.ts gom bằng import.meta.glob
+│  │  │     └─ chalk-detective/  Phá Án `/arcade/chalk-detective/`: main.tsx, ChalkDetectivePage (chọn vụ ⇄ chơi),
+│  │  │                       CaseGame (một vụ, vừa một màn hình không cuộn trang: bản đồ, khay, manh mối, thủ phạm, phá án), play-state.ts (đặt/nhấc/✗,
+│  │  │                       hoàn tác) + test, storage.ts (vụ đã phá, kỷ lục, ván dở `brain-rizz:arcade:chalk-detective`)
+│  │  │                       + test, stopwatch.ts + test, use-piece-drag.ts (kéo-thả pointer, tự cuộn khung khi phóng),
+│  │  │                       board-layout.ts (cỡ ô theo khung, tô màu phòng kề nhau khác họ màu) + test, use-board-zoom.ts
+│  │  │                       (cỡ bản đồ theo vùng còn lại + phóng to/kéo lưới ≥ 8: nút −/+, chụm hai ngón, giữ tâm), detective-text.ts (chữ manh
+│  │  │                       mối / dữ kiện, hàm thuần) + test, use-detective-text.ts, art.tsx (đồ vật, tang vật SVG), floor-art.tsx (nền nhà theo loại phòng: pattern SVG) + test,
+│  │  │                       components/{BoardView + test (nền nhà phủ đúng ô từng phòng), PieceTray, PieceToken, ClueList, GameControls, EndPanels, HowToDialog,
+│  │  │                       CaseSelect (nhóm + chip lọc độ khó), CaseIntro (thẻ lời dẫn), CaseFileSheet (hồ sơ vụ án
+│  │  │                       trên màn hẹp: lời dẫn + manh mối), TierBadge}
 │  │  ├─ components/
 │  │  │  ├─ ui/                Component shadcn đã chỉnh kiểu nhãn dán (button, input, card, toggle-group, tabs, alert-dialog, dialog,
 │  │  │  │                     skeleton (`tone` card / board, CR-025), slider, sheet, switch…)
@@ -395,10 +422,11 @@ brain-rizz/
 │  │  │  ├─ characters.css     Hoạt ảnh nhân vật, hình vẽ phấn, pháo giấy vinh danh, bong bóng/badge chat (char-*, fx-*, chat-*)
 │  │  │  └─ shadcn.css         Keyframes + variant mà component shadcn cần (chép từ package shadcn)
 │  │  └─ vite-env.d.ts         Khai báo kiểu cho biến môi trường VITE_* (gồm VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY)
-│  ├─ public/                  File tĩnh: favicon.svg, _redirects (sau này: assets/models, assets/games/<id>)
+│  ├─ public/                  File tĩnh: favicon.svg, _redirects (rule `/arcade/...` đặt trước rule SPA `/*`)
 │  ├─ index.html               Tiêu đề trang, font, meta cho điện thoại, script gắn theme trước khi tải
+│  ├─ arcade/                  Trang HTML khu Arcade: index.html (hub), <game>/index.html — Vite tự quét làm entry
 │  ├─ components.json          Cấu hình shadcn CLI (`pnpm dlx shadcn@latest add <tên>`)
-│  ├─ vite.config.ts           Cấu hình Vite (plugin React, Tailwind, alias @/, cổng 5173)
+│  ├─ vite.config.ts           Cấu hình Vite (plugin React, Tailwind, alias @/, cổng 5173; nhiều trang: index.html + arcade/**)
 │  └─ .env.example             VITE_SERVER_URL (địa chỉ game server khi deploy), VITE_SUPABASE_URL,
 │                              VITE_SUPABASE_PUBLISHABLE_KEY
 │
