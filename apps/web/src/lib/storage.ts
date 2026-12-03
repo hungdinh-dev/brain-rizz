@@ -71,4 +71,9 @@ export const STORAGE_KEYS = {
    * thì nối lại đúng ghế cũ (token nối lại chỉ dùng được trong 45 s server giữ chỗ).
    */
   arcadeReconnect: "brain-rizz:arcade:reconnect",
+  /**
+   * sessionStorage: ván Arcade đã tính một lần chơi trên tài khoản (CR-029, JSON mảng khoá
+   * `<game>:<mã phòng>:<giờ mở ván>`, giữ 50 khoá): F5 rồi nối lại cùng ván không tính thêm.
+   */
+  arcadeCountedPlays: "brain-rizz:arcade:counted-plays",
 } as const;

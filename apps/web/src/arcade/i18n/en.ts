@@ -296,6 +296,12 @@ export const enArcade: ArcadeLocaleMessages = {
       waitHost: "Waiting for the host to open a new case…",
       sending: "Sending…",
       changeCase: "Change case",
+      resetConfirm: {
+        title: "Clear the whole map?",
+        body: "Every piece and ✗ on the map will be cleared for everyone in the room. There's no undo when playing together.",
+        confirm: "Clear all",
+        cancel: "Keep it",
+      },
       browse: {
         title: "In room {{code}}",
         playing: "The room is playing {{case}}.",

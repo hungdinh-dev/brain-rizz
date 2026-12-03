@@ -336,17 +336,19 @@ brain-rizz/
 │  │  │  │                     ComingSoonCard (thẻ game sắp có), posters/ChalkDetectivePoster.tsx (poster SVG của Phá Án)
 │  │  │  ├─ coop/              ★ PHÒNG CHƠI CHUNG ARCADE (CR-029, ADR 0020), dùng chung mọi game; feature khác import qua
 │  │  │  │                     index.ts. room-store.ts (zustand: trạng thái kết nối, người chơi, ván đã parse, đang chờ;
-│  │  │  │                     tín hiệu event/error/lost; ArcadeJoinError), room-api.ts (cửa tải lười: create/join/enter/
-│  │  │  │                     leave, gửi start/action/cursor — chưa vào phòng thì không tải SDK), room-connection.ts
-│  │  │  │                     (CHUNK LƯỜI: Colyseus SDK + zod, token Supabase sẵn có, nối lại bằng token trong
-│  │  │  │                     sessionStorage, mất phòng → `lost`) + test, cursor-bus.ts (vị trí con trỏ ngoài React,
-│  │  │  │                     approach() nội suy) + test, CursorLayer.tsx (con trỏ kiểu Figma: DOM/SVG + transform, portal
+│  │  │  │                     tín hiệu event/error/lost; clockOffset = lệch giờ máy ↔ server; ArcadeJoinError),
+│  │  │  │                     room-api.ts (cửa tải lười: create/join/enter/leave, gửi start/action/cursor — chưa vào
+│  │  │  │                     phòng thì không tải SDK), room-connection.ts (CHUNK LƯỜI: Colyseus SDK + zod, token
+│  │  │  │                     Supabase sẵn có, nối lại bằng token trong sessionStorage, mất phòng → `lost`, ping/pong
+│  │  │  │                     đo lệch giờ) + test, cursor-bus.ts (vị trí con trỏ ngoài React, approach() nội suy) + test,
+│  │  │  │                     CursorLayer.tsx (con trỏ kiểu Figma: DOM/SVG + transform, portal
 │  │  │  │                     vào body, nhãn lật khi sát mép), use-cursor-sender.ts (gửi ≤ 20 lần/giây, ẩn khi rời vùng /
 │  │  │  │                     ẩn tab), invite.ts (`?room=MÃ`) + test, components/{RoomChip, RoomDialog (mã, link mời,
 │  │  │  │                     người chơi, rời phòng), RoomPlayers (SeatAvatar viền màu con trỏ), JoinRoomForm, NameDialog}
 │  │  │  ├─ stats/             Thống kê Arcade theo tài khoản (CR-029): stats.ts (parse, mergeStatsIntoSave) + test,
 │  │  │  │                     stats-api.ts (RPC arcade_my_stats / arcade_record_play / arcade_record_solve, tải
-│  │  │  │                     supabase-js lười) + test
+│  │  │  │                     supabase-js lười) + test, play-once.ts (claimArcadePlay: mỗi ván chung tính một lần
+│  │  │  │                     chơi, nhớ trong sessionStorage qua F5) + test
 │  │  │  ├─ i18n/              vi.ts (nguồn), en.ts (ép đủ khoá), index.ts (nạp namespace `arcade`), cases.vi.ts +
 │  │  │  │                     cases.en.ts (tiêu đề + lời dẫn từng vụ Phá Án) + cases.test.ts (đủ khoá cho mọi vụ)
 │  │  │  └─ games/             types.ts (ArcadeGameManifest); mỗi game một thư mục, manifest.ts gom bằng import.meta.glob

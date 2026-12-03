@@ -1,6 +1,7 @@
-// Thống kê Arcade theo tài khoản (CR-029, ADR 0020 mục 3). Chưa gắn vào giao diện.
+// Thống kê Arcade theo tài khoản (CR-029, ADR 0020 mục 3).
 // Import file này không tải supabase-js: thư viện chỉ tải khi máy đã có phiên và gọi một hàm API.
 
+export { claimArcadePlay } from "./play-once";
 export {
   ARCADE_ID_PATTERN,
   ARCADE_MAX_TIME_MS,

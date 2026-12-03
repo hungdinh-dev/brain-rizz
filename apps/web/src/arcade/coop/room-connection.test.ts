@@ -209,6 +209,117 @@ describe("lớp kết nối phòng Arcade", () => {
     expect(m.cursorBus.ids()).toEqual([]);
   });
 
+  it("đo lệch giờ: vào phòng gửi 5 ping, pong cập nhật clockOffset; nối lại thì đo lại", async () => {
+    const t0 = 1_000_000;
+    vi.useFakeTimers({ now: t0 });
+    try {
+      const m = await load();
+      const room = fakeRoom("K7M2");
+      createMock.mockResolvedValue(room);
+      await m.createRoom(SEAT, { caseId: "c01" });
+      const pings = () => room.send.mock.calls.filter(([type]) => type === "ping");
+      vi.advanceTimersByTime(700);
+      expect(pings()).toHaveLength(5);
+      expect(pings()[0]?.[1]).toEqual({ clientTime: expect.any(Number) });
+
+      // RTT 100 ms, server nhanh hơn máy này 5 giây.
+      vi.setSystemTime(t0 + 100);
+      room.emitMessage("pong", { clientTime: t0, serverTime: t0 + 50 + 5_000 });
+      expect(m.useArcadeRoom.getState().clockOffset).toBe(5_000);
+      // Tin hỏng thì bỏ, giữ độ lệch cũ.
+      room.emitMessage("pong", { clientTime: "x", serverTime: 1 });
+      expect(m.useArcadeRoom.getState().clockOffset).toBe(5_000);
+
+      room.emitDrop();
+      room.emitReconnect();
+      vi.advanceTimersByTime(700);
+      expect(pings()).toHaveLength(10);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("đo lệch giờ: rời / đổi phòng giữa chừng thì ping hẹn giờ của phòng cũ không gửi, pong cũ bị bỏ", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = await load();
+      const a = fakeRoom("K7M2");
+      createMock.mockResolvedValue(a);
+      await m.createRoom(SEAT, { caseId: "c01" });
+      const pings = (r: ReturnType<typeof fakeRoom>) =>
+        r.send.mock.calls.filter(([type]) => type === "ping");
+      vi.advanceTimersByTime(150);
+      expect(pings(a)).toHaveLength(2);
+
+      m.leaveRoom();
+      vi.advanceTimersByTime(1_000);
+      expect(pings(a)).toHaveLength(2);
+
+      const b = fakeRoom("ABCD");
+      joinByIdMock.mockResolvedValue(b);
+      await m.joinRoom("ABCD", SEAT);
+      // Pong muộn của phòng cũ không được đổi độ lệch của phòng mới.
+      a.emitMessage("pong", { clientTime: Date.now() - 10, serverTime: Date.now() + 60_000 });
+      expect(m.useArcadeRoom.getState().clockOffset).toBe(0);
+      vi.advanceTimersByTime(1_000);
+      expect(pings(b)).toHaveLength(5);
+      expect(pings(a)).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("đo lệch giờ: kết nối đang đóng thì bỏ ping (không dồn vào hàng chờ của SDK)", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = await load();
+      const room = fakeRoom("K7M2");
+      createMock.mockResolvedValue(room);
+      await m.createRoom(SEAT, { caseId: "c01" });
+      room.connection.isOpen = false;
+      vi.advanceTimersByTime(1_000);
+      expect(room.send.mock.calls.filter(([type]) => type === "ping")).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("đo lệch giờ: tab hiện lại thì đo lại 3 lần khi đang ở phòng; ẩn tab / chưa vào phòng thì không", async () => {
+    const doc = Object.assign(new EventTarget(), {
+      visibilityState: "visible" as DocumentVisibilityState,
+    });
+    vi.stubGlobal("document", doc);
+    vi.useFakeTimers();
+    try {
+      const m = await load();
+      const show = (state: DocumentVisibilityState) => {
+        doc.visibilityState = state;
+        doc.dispatchEvent(new Event("visibilitychange"));
+        vi.advanceTimersByTime(1_000);
+      };
+      show("visible"); // Chưa vào phòng: không có gì để gửi (không lỗi).
+
+      const room = fakeRoom("K7M2");
+      createMock.mockResolvedValue(room);
+      await m.createRoom(SEAT, { caseId: "c01" });
+      const pings = () => room.send.mock.calls.filter(([type]) => type === "ping");
+      vi.advanceTimersByTime(1_000);
+      expect(pings()).toHaveLength(5);
+
+      show("hidden");
+      expect(pings()).toHaveLength(5);
+      show("visible");
+      expect(pings()).toHaveLength(8);
+
+      m.leaveRoom();
+      show("visible");
+      expect(pings()).toHaveLength(8);
+    } finally {
+      vi.useRealTimers();
+      vi.stubGlobal("document", undefined);
+    }
+  });
+
   it("mã của phòng party → wrong-game, rời phòng đó ngay", async () => {
     const m = await load();
     const party = fakeRoom("ABCD", "party");
