@@ -4,6 +4,8 @@ import {
   EmptyPayloadSchema,
   MAX_ACCESS_TOKEN_LENGTH,
   MAX_NAME_LENGTH,
+  PingSchema,
+  type PongPayload,
 } from "@brain-rizz/shared";
 import { z } from "zod";
 import type { CoopEvent } from "./types";
@@ -87,6 +89,11 @@ export const ArcadeClientMessage = {
   Cursor: "cursor",
   /** Mọi người: con trỏ rời mặt chơi (chuột ra ngoài, ẩn tab). */
   CursorHide: "cursor-hide",
+  /**
+   * Mọi người: đo lệch giờ máy ↔ server (`ArcadePingSchema`, như phòng party) để đồng hồ chơi chung
+   * tính từ giờ server mở ván. Server trả `pong` cho riêng người gửi.
+   */
+  Ping: "ping",
 } as const;
 
 export const ArcadeStartSchema = z.object({ params: z.unknown() });
@@ -111,6 +118,9 @@ export type ArcadeCursorInput = z.input<typeof ArcadeCursorSchema>;
 
 export const ArcadeCursorHideSchema = EmptyPayloadSchema;
 
+/** `ping { clientTime }` — dùng chung schema với phòng party. */
+export const ArcadePingSchema = PingSchema;
+
 // ---------- Server → Client ----------
 
 export const ArcadeServerMessage = {
@@ -122,7 +132,12 @@ export const ArcadeServerMessage = {
   Event: "event",
   /** Lệnh bị từ chối (`ArcadeErrorPayload`), chỉ gửi cho người gửi lệnh; state không đổi. */
   Error: "error",
+  /** Trả lời `ping` (`ArcadePongPayload`), chỉ gửi cho người hỏi. */
+  Pong: "pong",
 } as const;
+
+/** `pong { clientTime, serverTime }` — như phòng party (`estimateClock` của shared). */
+export type ArcadePongPayload = PongPayload;
 
 export interface ArcadeCursorPayload {
   /** sessionId chủ con trỏ (khoá trong `players`). */

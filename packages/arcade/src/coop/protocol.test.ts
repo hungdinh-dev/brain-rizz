@@ -5,6 +5,7 @@ import {
   ArcadeCursorHideSchema,
   ArcadeCursorSchema,
   ArcadeJoinOptionsSchema,
+  ArcadePingSchema,
   ArcadeStartSchema,
   CURSOR_COORD_LIMIT,
   parseSnapshot,
@@ -88,6 +89,21 @@ describe("giao thức phòng Arcade", () => {
     for (const bad of [null, "start", 1, []]) {
       expect(ArcadeStartSchema.safeParse(bad).success).toBe(false);
       expect(ArcadeActionSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  it("ping: chỉ nhận clientTime là số hữu hạn (đo lệch giờ, chung schema với phòng party)", () => {
+    expect(ArcadePingSchema.parse({ clientTime: 1_700_000_000_000, extra: 1 })).toEqual({
+      clientTime: 1_700_000_000_000,
+    });
+    for (const bad of [
+      null,
+      {},
+      { clientTime: "1" },
+      { clientTime: Number.NaN },
+      { clientTime: Number.POSITIVE_INFINITY },
+    ]) {
+      expect(ArcadePingSchema.safeParse(bad).success).toBe(false);
     }
   });
 

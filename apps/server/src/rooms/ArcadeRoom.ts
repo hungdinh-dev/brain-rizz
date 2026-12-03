@@ -14,6 +14,8 @@ import {
   type ArcadeEventPayload,
   ArcadeJoinOptionsSchema,
   type ArcadePhase,
+  ArcadePingSchema,
+  type ArcadePongPayload,
   ArcadeServerMessage,
   ArcadeStartSchema,
   type CoopApply,
@@ -128,6 +130,15 @@ export class ArcadeRoom extends Room<{ state: ArcadeState }> {
       if (!this.allowCursor(client)) return;
       if (!ArcadeCursorHideSchema.safeParse(raw).success) return;
       this.hideCursor(client);
+    },
+
+    // Đo lệch giờ (đồng hồ chơi chung tính từ giờ server mở ván). Chung giới hạn với con trỏ.
+    [ArcadeClientMessage.Ping]: (client: Client, raw: unknown) => {
+      if (!this.allowCursor(client)) return;
+      const msg = ArcadePingSchema.safeParse(raw);
+      if (!msg.success) return;
+      const pong: ArcadePongPayload = { clientTime: msg.data.clientTime, serverTime: Date.now() };
+      client.send(ArcadeServerMessage.Pong, pong);
     },
   };
 

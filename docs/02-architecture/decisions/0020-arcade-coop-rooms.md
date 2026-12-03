@@ -40,7 +40,7 @@ export interface CoopGameModule<S, A, P> {
 ```
 
 - `registry.ts`: `COOP_GAMES: Record<string, CoopGameModule<any, any, any>>` — thêm game mới = thêm một mô-đun + đăng ký, server không phải sửa.
-- `protocol.ts` (zod, theo bất biến 3): tuỳ chọn vào phòng `{ gameId, params?, name, character, accessToken? }`; tin client → server: `start { params }` (chủ phòng chọn/đổi ván), `action { action }` (mô-đun tự validate payload), `cursor { x, y, surface }` (số hữu hạn, |x|,|y| ≤ 64), `cursor-hide`, `ping-cell`/biểu cảm để sau. Tin server → client: `cursor { id, x, y, surface }`, `cursor-hide { id }`, `event { … }`, `error { code }`.
+- `protocol.ts` (zod, theo bất biến 3): tuỳ chọn vào phòng `{ gameId, params?, name, character, accessToken? }`; tin client → server: `start { params }` (chủ phòng chọn/đổi ván), `action { action }` (mô-đun tự validate payload), `cursor { x, y, surface }` (số hữu hạn, |x|,|y| ≤ 64), `cursor-hide`, `ping { clientTime }` (đo lệch giờ, như phòng party), `ping-cell`/biểu cảm để sau. Tin server → client: `cursor { id, x, y, surface }`, `cursor-hide { id }`, `event { … }`, `error { code }`, `pong { clientTime, serverTime }` (chỉ người hỏi).
 - Mô-đun Phá Án (`chalk-detective/coop.ts`, 1–4 người: mở ván một mình rồi mời bạn vào giữa chừng): state `{ caseId, placement, marks, wrong, startedAt, solvedAt, solvedBy }`, action `place | remove | mark | unmark | reset | accuse`, dùng lại `checkPlacement`/`culpritOf` có sẵn; `result` trả `{ levelId: caseId, timeMs: solvedAt - startedAt }`.
 
 ### 2. Phòng `arcade` (server)
@@ -50,6 +50,7 @@ export interface CoopGameModule<S, A, P> {
 - Mỗi tin `action`: zod của protocol → `actionSchema` của mô-đun → `apply` với `ctx.now = Date.now()` của server → cập nhật `snapshot`. Lỗi → gửi `error` cho người gửi, state không đổi. Tin `start` + `action` giới hạn **≤ 10 tin/giây/người** (`ARCADE_ACTION_MAX_PER_SECOND`, vượt thì bỏ im lặng) để một máy không spam bản vá state cho cả phòng.
 - **Con trỏ:** không vào state. Server nhận `cursor`, kiểm zod, giới hạn **≤ 30 tin/giây/người** (vượt thì bỏ), `broadcast` cho mọi người **trừ người gửi** kèm `id` (sessionId). Rời phòng → `cursor-hide`. Client gửi tối đa ~20 Hz (throttle bằng rAF) và nội suy mượt bên nhận.
 - **Toạ độ con trỏ:** theo **mặt chơi** (`surface`), không theo pixel màn hình — mỗi máy có bố cục khác nhau (điện thoại/máy tính). Phá Án: `surface = "board"`, x/y tính **theo đơn vị ô** (0..N; ngoài bản đồ vẫn gửi, cho phép âm/vượt N) để con trỏ chỉ đúng ô trên mọi máy; `surface = "tray"` cho khay nhân vật (x = chỉ số thẻ + phần lẻ, y 0..1). Game sau tự định nghĩa mặt chơi của mình.
+- **Đồng hồ chơi chung** tính từ `startedAt` (giờ server mở ván): web đo độ lệch giờ máy ↔ server bằng `ping`/`pong` (5 lần khi vào phòng / nối lại, 3 lần khi tab hiện lại; `estimateClock` của shared lấy mẫu RTT nhỏ nhất) rồi cộng vào `Date.now()`. Thời gian cuối (`solvedAt - startedAt`) do server tính nên kỷ lục không phụ thuộc giờ máy. `ping` chung giới hạn 30 tin/giây với con trỏ.
 - Nối lại khi rớt mạng: `allowReconnection` 45 s như phòng party (`ARCADE_RECONNECT_WINDOW_S`); chủ phòng rời → chuyển chủ cho người vào sớm nhất. Phòng trống → tự huỷ.
 - Kết quả: khi `result(state)` khác null lần đầu → `phase = done`, ghi thống kê cho mọi người chơi **có userId** (xác thực token như PartyRoom) qua `store.recordArcadeResult` (`coop` = phòng có từ 2 người).
 
@@ -65,6 +66,7 @@ Migration `supabase/migrations/20261203000000_arcade_stats.sql`:
   - `arcade_my_stats(p_game_id)` — trả JSON `{ firstPlayedAt, lastPlayedAt, plays, solves, coopSolves, totalPlayMs, levels: { [levelId]: { bestTimeMs, solves, coopSolves } } }`.
 - Chơi chung: server gọi `arcade_record_solve_server(p_user_id, p_game_id, p_level_id, p_time_ms, p_coop default true)` bằng khoá secret (grant chỉ cho `service_role`); `p_coop = true` thì cộng thêm `coop_solves` (`solves` luôn tính cả lần chơi chung), `false` cho phòng chỉ còn một người.
 - "Xoá dữ liệu của tôi": cascade theo FK `auth.users`.
+- Web gọi `arcade_record_play` **một lần mỗi ván**: chơi một mình khi mở / chơi lại một vụ; chơi chung theo khoá `<game>:<mã phòng>:<giờ mở ván>` nhớ trong sessionStorage (`claimArcadePlay`), nên F5 rồi tự nối lại cùng ván không tính thêm.
 - Web: đã đăng nhập thì đọc `arcade_my_stats` khi mở game, **gộp với bản lưu trên máy** (lấy kỷ lục tốt hơn, hợp danh sách vụ đã phá) và hiện "Chơi từ …" ở trang game; chưa đăng nhập vẫn chỉ lưu trên máy như cũ.
 
 ## Các phương án đã cân nhắc

@@ -8,6 +8,7 @@ import {
   type ArcadeEventPayload,
   type ArcadeJoinOptions,
   type ArcadePlayerView,
+  type ArcadePongPayload,
   ArcadeServerMessage,
   type ArcadeStateView,
   type CaseDef,
@@ -502,6 +503,56 @@ describe("ArcadeRoom", () => {
       await until(() => hidesB.length === 2);
       expect(hidesB[1]).toEqual({ id: a.sessionId });
       expect(hidesA).toEqual([]);
+    });
+
+    it("ping → pong giờ server chỉ cho người hỏi (đồng hồ chơi chung); sai schema thì bỏ", async () => {
+      const room = await createRoom({ caseId: "case-01" });
+      const a = await join(room, "An");
+      const b = await join(room, "Bình");
+      const pongsA = collect<ArcadePongPayload>(a, ArcadeServerMessage.Pong);
+      const pongsB = collect<ArcadePongPayload>(b, ArcadeServerMessage.Pong);
+
+      a.send(ArcadeClientMessage.Ping, { clientTime: "sai" });
+      const before = Date.now();
+      a.send(ArcadeClientMessage.Ping, { clientTime: 123 });
+      await until(() => pongsA.length === 1);
+      expect(pongsA[0]?.clientTime).toBe(123);
+      expect(pongsA[0]?.serverTime).toBeGreaterThanOrEqual(before);
+      expect(pongsA[0]?.serverTime).toBeLessThanOrEqual(Date.now());
+      await settle();
+      expect(pongsA).toHaveLength(1);
+      expect(pongsB).toEqual([]);
+    });
+
+    it("ping chung giới hạn với con trỏ (dư thì bỏ, không pong) nhưng không chặn lệnh chơi", async () => {
+      const room = await createRoom({ caseId: "case-01" });
+      const a = await join(room, "An");
+      const b = await join(room, "Bình");
+      const toB = collect<ArcadeCursorPayload>(b, ArcadeServerMessage.Cursor);
+      const pongs = collect<ArcadePongPayload>(a, ArcadeServerMessage.Pong);
+      const clock = freezeNow();
+      try {
+        clock.set(clock.get() + 10_000);
+        for (let i = 0; i < CURSOR_MAX_PER_SECOND; i++) {
+          a.send(ArcadeClientMessage.Cursor, { x: i / 10, y: 0, surface: "board" });
+        }
+        a.send(ArcadeClientMessage.Ping, { clientTime: 1 });
+        await until(() => toB.length === CURSOR_MAX_PER_SECOND);
+        await settle(100);
+        expect(pongs).toEqual([]);
+
+        // Hết lượt con trỏ/ping nhưng lệnh chơi vẫn qua (bộ giới hạn riêng).
+        const v = room.state.version;
+        act(a, { type: "mark", cell: [0, 1] });
+        await until(() => room.state.version > v);
+
+        clock.set(clock.get() + 1_000);
+        a.send(ArcadeClientMessage.Ping, { clientTime: 2 });
+        await until(() => pongs.length === 1);
+        expect(pongs[0]?.clientTime).toBe(2);
+      } finally {
+        clock.restore();
+      }
     });
 
     it("CursorLimiter: cửa sổ trượt — không quá `max` tin trong bất kỳ khoảng `windowMs` nào", () => {

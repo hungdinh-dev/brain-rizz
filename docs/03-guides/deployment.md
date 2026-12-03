@@ -91,6 +91,8 @@ Cấu hình nằm sẵn ở [`render.yaml`](../../render.yaml) (Blueprint): Dock
 4. **Apply** → Render build Docker (vài phút) → địa chỉ dạng `https://brain-rizz-server.onrender.com` (có thể kèm hậu tố nếu tên trùng). Mở `<địa chỉ>/healthz` phải thấy `{"ok":true,…}`.
 5. Log: service → **Logs**. Có Supabase thì không có dòng `[store] Chưa đặt SUPABASE_URL`.
 
+**Thêm loại tin client → server mới (phòng party hoặc Arcade): deploy server TRƯỚC web.** Colyseus 0.18 đóng kết nối của người gửi loại tin server chưa có handler (mã 4002). Cloudflare Pages build web ngay khi push `main` (không đợi CI), còn Render đợi CI xanh rồi build Docker vài phút — nên web mới có thể chạy trước server cũ và đá người chơi khỏi phòng. Cách làm: push phần server (+ `packages/*`) lên `main`, đợi `/healthz` báo uptime mới, rồi mới push phần web. Chiều ngược lại (server mới, web cũ) không sao. Đã gặp ở tin `ping` của phòng Arcade (CR-029).
+
 Tự deploy: mỗi commit lên `main` mà CI xanh (`autoDeployTrigger: checksPass`) và có đổi `apps/server/**`, `packages/shared/**`, `packages/arcade/**` (phòng chơi chung Arcade dùng mô-đun ở đây) hoặc dependency (`buildFilter`) thì Render build lại. Sửa web hay tài liệu không deploy lại server. Đổi biến môi trường: service → **Environment** (Render tự khởi động lại).
 
 **WebSocket qua Render: khung đóng (close frame) không đi qua** (đo ngày 2026-11-20, cùng bản build chạy trên máy để so):
