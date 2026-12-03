@@ -17,6 +17,7 @@ import {
   GhostIcon,
   GlobeIcon,
   HousePlusIcon,
+  JoystickIcon,
   LayoutGridIcon,
   PencilIcon,
   TargetIcon,
@@ -334,6 +335,14 @@ export function MenuScreen({
             })}
             onClick={soon}
           />
+          {/* Khu Arcade (CR-028) là trang riêng: link thường, tải trang thật (không qua nav.store) */}
+          <MenuRow
+            icon={JoystickIcon}
+            tone="bg-grape"
+            title={t("home.menu.arcadeTitle")}
+            description={t("home.menu.arcadeDesc")}
+            href="/arcade/"
+          />
           <div className="grid grid-cols-2 gap-2.5">
             <SoonTile icon={GlobeIcon} title={t("home.menu.matchTitle")} onClick={soon} />
             <SoonTile icon={GhostIcon} title={t("home.menu.ghostTitle")} onClick={soon} />
@@ -398,17 +407,20 @@ function MenuRow({
   title,
   description,
   onClick,
+  href,
 }: {
   icon: typeof TrophyIcon;
   tone: string;
   title: string;
   description: string;
-  onClick(): void;
+  /** Có `href` → link sang trang khác (vd. /arcade/), không thì là nút. */
+  onClick?(): void;
+  href?: string;
 }) {
+  const Tag = href ? "a" : "button";
   return (
-    <button
-      type="button"
-      onClick={onClick}
+    <Tag
+      {...(href ? { href } : { type: "button" as const, onClick })}
       className="flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border-[3px] border-sticker bg-card px-3.5 text-left text-card-foreground shadow-sticker-sm transition-[translate,box-shadow] hover:-translate-y-0.5 active:translate-y-1 active:shadow-none lg:min-h-15"
     >
       <span
@@ -421,7 +433,7 @@ function MenuRow({
         <span className="truncate text-[13px] text-muted-foreground">{description}</span>
       </span>
       <ChevronRightIcon aria-hidden className="size-5 shrink-0" strokeWidth={2.6} />
-    </button>
+    </Tag>
   );
 }
 

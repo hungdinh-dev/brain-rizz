@@ -11,17 +11,19 @@ services:
     # Gần người chơi Việt Nam nhất. Không đổi được sau khi tạo.
     region: singapore
     branch: main
-    # Build từ thư mục gốc (Dockerfile cần cả packages/shared).
+    # Build từ thư mục gốc (Dockerfile cần cả packages/shared và packages/arcade).
     dockerfilePath: ./apps/server/Dockerfile
     dockerContext: .
     healthCheckPath: /healthz
     # Chỉ deploy khi CI (GitHub Actions) của commit đó xanh. Deploy làm ngắt các phòng đang chơi.
     autoDeployTrigger: checksPass
-    # Chỉ build lại khi code server/shared hoặc dependency đổi (sửa web/docs không ngắt phòng).
+    # Chỉ build lại khi code server/shared/arcade hoặc dependency đổi (sửa web/docs không ngắt phòng).
+    # Server gộp packages/arcade vào bundle (phòng chơi chung Arcade, ADR 0020).
     buildFilter:
       paths:
         - apps/server/**
         - packages/shared/**
+        - packages/arcade/**
         - package.json
         - pnpm-lock.yaml
         - pnpm-workspace.yaml
@@ -30,6 +32,7 @@ services:
         - apps/server/test/**
         - apps/server/loadtest/**
         - packages/shared/**/*.test.ts
+        - packages/arcade/**/*.test.ts
     envVars:
       # NODE_ENV=production đã đặt trong Dockerfile; PORT do Render tự đặt.
       # Supabase (ADR 0011): xác thực người chơi, ghi kết quả, phấn, trang quản trị.

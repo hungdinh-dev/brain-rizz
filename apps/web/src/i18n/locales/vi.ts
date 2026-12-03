@@ -51,6 +51,9 @@ export const vi = {
       accountOffline: "Chưa kết nối máy chủ dữ liệu",
       collection: "Bộ sưu tập minigame",
       collectionDesc: "{{count}}/{{total}} minigame đã có",
+      /** Lối vào khu Arcade (CR-028): trang riêng /arcade/. */
+      arcadeTitle: "Arcade",
+      arcadeDesc: "Game suy luận chơi một mình, như Phá Án",
       soon: "Sắp có",
       soonToast: "Tính năng này đang được làm, sắp ra mắt!",
       howToToast:

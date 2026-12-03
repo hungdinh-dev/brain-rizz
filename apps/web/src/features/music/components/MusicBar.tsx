@@ -1,4 +1,4 @@
-import { PauseIcon, PlayIcon, SkipForwardIcon } from "lucide-react";
+import { Music2Icon, PauseIcon, PlayIcon, SkipForwardIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -13,10 +13,12 @@ const CHALK_SLIDER =
 /**
  * Thanh nhạc nền đặt cạnh nút ngôn ngữ/theme. Máy tính: phát/dừng, tên bài, bài kế, âm lượng;
  * điện thoại: chỉ phát/dừng + bài kế. Chưa có file nhạc nào thì không hiện gì.
+ * `compact`: chỉ còn nút phát/dừng (= bật/tắt nhạc), cho hàng nút chật (màn chơi Arcade trên điện thoại).
  */
-export function MusicBar() {
+export function MusicBar({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
-  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const wide = useMediaQuery(DESKTOP_QUERY);
+  const desktop = wide && !compact;
   const playing = useMusic((s) => s.playing);
   const index = useMusic((s) => s.index);
   const volume = useMusic((s) => s.volume);
@@ -45,7 +47,22 @@ export function MusicBar() {
         title={toggleLabel}
         onClick={toggle}
       >
-        {playing ? <PauseIcon className="fill-current" /> : <PlayIcon className="fill-current" />}
+        {compact ? (
+          // Một nút đứng riêng: nốt nhạc (gạch chéo khi đang tắt) rõ nghĩa hơn ▶/⏸ không kèm tên bài
+          <span className="relative grid place-items-center">
+            <Music2Icon />
+            {!playing && (
+              <span
+                aria-hidden
+                className="absolute h-[2.5px] w-6 -rotate-45 rounded-full bg-current"
+              />
+            )}
+          </span>
+        ) : playing ? (
+          <PauseIcon className="fill-current" />
+        ) : (
+          <PlayIcon className="fill-current" />
+        )}
       </Button>
       {desktop && (
         <span
@@ -55,15 +72,17 @@ export function MusicBar() {
           {track.title}
         </span>
       )}
-      <Button
-        variant="chalk"
-        size="icon-chalk"
-        aria-label={t("music.next")}
-        title={t("music.next")}
-        onClick={next}
-      >
-        <SkipForwardIcon className="fill-current" />
-      </Button>
+      {!compact && (
+        <Button
+          variant="chalk"
+          size="icon-chalk"
+          aria-label={t("music.next")}
+          title={t("music.next")}
+          onClick={next}
+        >
+          <SkipForwardIcon className="fill-current" />
+        </Button>
+      )}
       {desktop && (
         <Slider
           aria-label={t("music.volume")}

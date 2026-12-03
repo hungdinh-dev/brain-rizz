@@ -63,6 +63,28 @@ export interface ResultStore {
   loadPartyConfig(): Promise<PartyConfig | null>;
   /** `userId` có trong bảng `admins` không (CR-019). Lỗi hoặc bản rỗng → `false`. Không bao giờ ném. */
   isAdmin(userId: string): Promise<boolean>;
+  /**
+   * Ghi một lần phá xong màn Arcade cho một người có tài khoản (CR-029, ADR 0020 mục 3). Bản thật
+   * gọi RPC `arcade_record_solve_server` (migration `20261203000000_arcade_stats.sql`): cộng `solves`
+   * và `total_play_ms`, giữ kỷ lục nhỏ nhất, cộng `coop_solves` khi `coop`. Kết quả DB sẽ từ chối
+   * (id sai dạng, thời gian ngoài 1 s…24 h) thì bỏ, chỉ log. Không idempotent: gọi đúng một lần mỗi
+   * người mỗi ván. Không bao giờ ném: lỗi chỉ log, phòng chạy tiếp.
+   */
+  recordArcadeResult(entry: ArcadeResultRecord): Promise<void>;
+}
+
+/** Một lần phá xong màn Arcade (`recordArcadeResult`). */
+export interface ArcadeResultRecord {
+  /** `user_id` đã xác thực bằng `verifyToken`. */
+  userId: string;
+  /** Id game Arcade, vd `chalk-detective`. */
+  gameId: string;
+  /** Id màn, vd `case-01` (Phá Án: id vụ). */
+  levelId: string;
+  /** Thời gian phá xong (ms), server đo. */
+  timeMs: number;
+  /** `true`: phá trong phòng có từ 2 người → cộng thêm `coop_solves`. */
+  coop: boolean;
 }
 
 export interface BrainTestGameRecord {
@@ -149,6 +171,7 @@ export class NoopResultStore implements ResultStore {
   async isAdmin(): Promise<boolean> {
     return false;
   }
+  async recordArcadeResult(): Promise<void> {}
 }
 
 /** Bản trong RAM cho test: token hợp lệ là khoá của `users`. */
@@ -189,6 +212,15 @@ export class MemoryResultStore implements ResultStore {
   partyConfigLoads = 0;
   /** `user_id` của quản trị viên. */
   readonly admins = new Set<string>();
+  /**
+   * Mọi lần phòng xin `recordArcadeResult`, nguyên văn: KHÔNG kiểm luật DB như bản thật (id, 1 s…24 h),
+   * để test thấy đúng thứ phòng gửi. Lần gọi khi `failArcade` không vào đây.
+   */
+  readonly arcadeResults: ArcadeResultRecord[] = [];
+  /** Số lần `recordArcadeResult` được gọi, kể cả lần lỗi. */
+  arcadeCalls = 0;
+  /** Đặt `true` để giả lập RPC lỗi: log cảnh báo, không ghi, không ném (như bản thật). */
+  failArcade = false;
 
   /** token → user_id */
   constructor(readonly users: Map<string, string> = new Map()) {}
@@ -265,6 +297,15 @@ export class MemoryResultStore implements ResultStore {
 
   async isAdmin(userId: string): Promise<boolean> {
     return this.admins.has(userId);
+  }
+
+  async recordArcadeResult(entry: ArcadeResultRecord): Promise<void> {
+    this.arcadeCalls++;
+    if (this.failArcade) {
+      console.warn("[store] Không ghi được thống kê Arcade: giả lập lỗi");
+      return;
+    }
+    this.arcadeResults.push({ ...entry });
   }
 }
 

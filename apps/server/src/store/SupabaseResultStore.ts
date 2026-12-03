@@ -8,6 +8,7 @@ import {
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { CosmeticsCache, type CosmeticsWant } from "./cosmetics-cache";
 import type {
+  ArcadeResultRecord,
   BrainTestRecord,
   CosmeticsRecord,
   MatchResultRecord,
@@ -18,12 +19,41 @@ import type {
 const REQUEST_TIMEOUT_MS = 8_000;
 
 /**
+ * Luật kiểm của `arcade_record_solve_server` (migration `20261203000000_arcade_stats.sql`); test
+ * `ArcadeStats.test.ts` đối chiếu với file SQL.
+ */
+export const ARCADE_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
+export const ARCADE_MIN_TIME_MS = 1_000;
+export const ARCADE_MAX_TIME_MS = 86_400_000;
+
+/**
+ * Tham số RPC `arcade_record_solve_server` cho một kết quả Arcade: thời gian làm tròn về ms nguyên.
+ * `null` khi DB sẽ từ chối (userId rỗng, id sai dạng, thời gian không hữu hạn hoặc ngoài 1 s…24 h).
+ */
+export function arcadeSolveParams(entry: ArcadeResultRecord) {
+  if (typeof entry.userId !== "string" || entry.userId === "") return null;
+  if (!ARCADE_ID_PATTERN.test(entry.gameId) || !ARCADE_ID_PATTERN.test(entry.levelId)) return null;
+  if (!Number.isFinite(entry.timeMs)) return null;
+  const timeMs = Math.round(entry.timeMs);
+  if (timeMs < ARCADE_MIN_TIME_MS || timeMs > ARCADE_MAX_TIME_MS) return null;
+  return {
+    p_user_id: entry.userId,
+    p_game_id: entry.gameId,
+    p_level_id: entry.levelId,
+    p_time_ms: timeMs,
+    p_coop: entry.coop === true,
+  };
+}
+
+/**
  * Ghi kết quả lên Supabase bằng khoá secret (`sb_secret_…` hoặc service_role kiểu cũ),
  * nên bỏ qua RLS. Khoá này chỉ nằm trên game server (NFR-SEC-03).
  * Bảng và cột: `supabase/migrations/20261016000000_accounts.sql`, hợp đồng ở ADR 0011.
  * Phấn / phụ kiện / thành tích (CR-023, CR-024): RPC `unlock_stats_for`, `grant_chalk` và bảng
  * `user_items` ở `supabase/migrations/20261120000000_gacha.sql` (hợp đồng: kế hoạch
  * `docs/01-product/gacha-pets-unlocks.md` mục 5.3).
+ * Thống kê Arcade chơi chung (CR-029): RPC `arcade_record_solve_server` ở
+ * `supabase/migrations/20261203000000_arcade_stats.sql` (hợp đồng: ADR 0020 mục 3).
  */
 export class SupabaseResultStore implements ResultStore {
   readonly enabled = true;
@@ -225,6 +255,27 @@ export class SupabaseResultStore implements ResultStore {
     } catch (err) {
       console.warn("[store] Không kiểm được quyền quản trị:", errorMessage(err));
       return false;
+    }
+  }
+
+  async recordArcadeResult(entry: ArcadeResultRecord): Promise<void> {
+    const params = arcadeSolveParams(entry);
+    if (!params) {
+      console.warn(
+        `[store] Bỏ kết quả Arcade sai luật (${entry.gameId}/${entry.levelId}, ${entry.timeMs} ms)`,
+      );
+      return;
+    }
+    try {
+      const { error } = await this.db.rpc("arcade_record_solve_server", params);
+      if (error) {
+        console.warn(
+          `[store] Không ghi được thống kê Arcade (${params.p_game_id}/${params.p_level_id}):`,
+          error.message,
+        );
+      }
+    } catch (err) {
+      console.warn("[store] Không ghi được thống kê Arcade:", errorMessage(err));
     }
   }
 }

@@ -1,3 +1,4 @@
+import { ARCADE_JOIN_ERRORS } from "@brain-rizz/arcade";
 import {
   AddBotSchema,
   type AdminRoomView,
@@ -400,6 +401,11 @@ export class PartyRoom extends Room<{ state: PartyState }> {
   }
 
   override onJoin(client: Client, options: unknown) {
+    // Mã phòng dùng chung với phòng Arcade (ADR 0020): máy Arcade gõ nhầm mã phòng party thì vào bằng
+    // tuỳ chọn có `gameId` — từ chối để không thành người chơi ma trong phòng party.
+    if (options !== null && typeof options === "object" && "gameId" in options) {
+      throw new Error(ARCADE_JOIN_ERRORS.wrongGame);
+    }
     if (this.state.phase !== "lobby") {
       throw new Error("Phòng đang chơi, vui lòng chờ hết trận.");
     }

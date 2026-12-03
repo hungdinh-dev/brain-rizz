@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <!-- Khu Arcade (CR-028): trang riêng, entry JS riêng; phần đầu trang giống index.html của Brain Rizz. -->
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#a8693b" />
+    <meta
+      name="description"
+      content="Khu Arcade của Brain Rizz: game suy luận chơi một mình, theo nhịp của bạn."
+    />
+    <title>Arcade · Brain Rizz</title>
+    <script>
+      // Gắn theme sáng/tối TRƯỚC khi React chạy để không nháy màu (logic đầy đủ: src/stores/theme.store.ts).
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem("brain-rizz:theme");
+        } catch {}
+        const dark =
+          theme === "dark" ||
+          (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+      })();
+    </script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/arcade/hub/main.tsx"></script>
+  </body>
+</html>

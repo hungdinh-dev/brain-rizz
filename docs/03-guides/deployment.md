@@ -24,6 +24,8 @@ Web client là file tĩnh (deploy lên CDN miễn phí). Game server là một t
 
 **Migration 2026-11-21 (đã chạy trên DB thật 2026-11-22):** `20261121000000_public_disabled_games.sql` (RPC `party_disabled_games`, [CR-027](../00-tracking/change-requests.md#cr-027)) — chạy lúc nào cũng được, trước hay sau khi deploy web, không cần deploy lại server; xem [Cài đặt Supabase mục 11](supabase-setup.md#11-ẩn-game-bị-tắt-ở-luyện-tập-cr-027). Chưa chạy thì Luyện tập vẫn hiện cả game quản trị viên đã tắt.
 
+**Migration 2026-12-03 (đã chạy trên DB thật 2026-12-03):** `20261203000000_arcade_stats.sql` (thống kê Arcade theo tài khoản, [CR-029](../00-tracking/change-requests.md#cr-029), [ADR 0020](../02-architecture/decisions/0020-arcade-coop-rooms.md)) — chỉ thêm bảng + hàm, **chạy trước khi deploy server + web**: server mới gọi `arcade_record_solve_server` khi phá xong trong phòng chung, web gọi `arcade_my_stats` / `arcade_record_play` / `arcade_record_solve`. Thiếu hàm thì game vẫn chơi được, chỉ không lưu thống kê. Kiểm tra sau khi chạy: [Cài đặt Supabase mục 12](supabase-setup.md#12-thống-kê-arcade-theo-tài-khoản-cr-029).
+
 Cách tính: shared-cpu-1x 512 MB ở Ashburn khoảng 3,69 USD/tháng nếu chạy liên tục ([Temps](https://temps.sh/blog/fly-io-pricing-2026)), giá Singapore nhân 1,269 ([Fly.io](https://fly.io/pricing.md)) ≈ 4,7 USD. Fly tính tiền theo giây lúc máy chạy; máy đã tắt chỉ tính phí ổ đĩa 0,15 USD/GB/tháng ([Fly.io](https://fly.io/pricing.md)). Fly hiện không còn gói miễn phí cho tài khoản mới.
 
 ## So sánh các lựa chọn miễn phí và giá rẻ cho game server
@@ -89,7 +91,7 @@ Cấu hình nằm sẵn ở [`render.yaml`](../../render.yaml) (Blueprint): Dock
 4. **Apply** → Render build Docker (vài phút) → địa chỉ dạng `https://brain-rizz-server.onrender.com` (có thể kèm hậu tố nếu tên trùng). Mở `<địa chỉ>/healthz` phải thấy `{"ok":true,…}`.
 5. Log: service → **Logs**. Có Supabase thì không có dòng `[store] Chưa đặt SUPABASE_URL`.
 
-Tự deploy: mỗi commit lên `main` mà CI xanh (`autoDeployTrigger: checksPass`) và có đổi `apps/server/**`, `packages/shared/**` hoặc dependency (`buildFilter`) thì Render build lại. Sửa web hay tài liệu không deploy lại server. Đổi biến môi trường: service → **Environment** (Render tự khởi động lại).
+Tự deploy: mỗi commit lên `main` mà CI xanh (`autoDeployTrigger: checksPass`) và có đổi `apps/server/**`, `packages/shared/**`, `packages/arcade/**` (phòng chơi chung Arcade dùng mô-đun ở đây) hoặc dependency (`buildFilter`) thì Render build lại. Sửa web hay tài liệu không deploy lại server. Đổi biến môi trường: service → **Environment** (Render tự khởi động lại).
 
 **WebSocket qua Render: khung đóng (close frame) không đi qua** (đo ngày 2026-11-20, cùng bản build chạy trên máy để so):
 
@@ -157,5 +159,6 @@ Hạn chế gói Free ([Render](https://render.com/docs/free)):
 - [ ] Mở web trên điện thoại 4G (không dùng Wi-Fi), tạo phòng, gửi link cho một người khác vào được.
 - [ ] Chơi trọn một trận 3 vòng; khoá màn hình 10 giây giữa trận rồi mở lại vẫn ở trong phòng.
 - [ ] Đăng nhập Google từ bản deploy quay về đúng trang (không về localhost); quản trị viên mở được `/admin`; nhận quà phấn mỗi ngày và quay thử máy quay được.
+- [ ] Arcade: mở `/arcade/` và `/arcade/chalk-detective/` (không rơi về trang chủ); hai máy cùng vào một phòng Phá Án bằng link mời, thấy con trỏ của nhau, đặt quân bên này hiện bên kia; đăng nhập rồi phá một vụ → trang game hiện "Chơi từ …" (cần migration `20261203000000_arcade_stats.sql`).
 - [ ] Game đang tắt ở `/admin` → **Game** không hiện ở Luyện tập (cần migration `20261121000000_public_disabled_games.sql`).
 - [ ] Nếu đã cấu hình Supabase: log server (Render → Logs, hoặc `fly logs`) không có dòng `[store] Chưa đặt SUPABASE_URL`; làm một lượt Kiểm tra não thấy "đã lưu" và có dòng mới trong `brain_tests` (xem [mục Kiểm tra nhanh](supabase-setup.md#7-kiểm-tra-nhanh)).

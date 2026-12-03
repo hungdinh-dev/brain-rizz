@@ -53,6 +53,8 @@ Tiêu chí duyệt nhanh: CR phải hỗ trợ ít nhất một [trụ cột thi
 | [CR-025](#cr-025) | Thanh tải mảnh trên đầu trang (kiểu YouTube) + khung xương thay vòng xoay khi tải màn / dữ liệu | 2026-11-21 | Thay đổi thiết kế | +0,5 ngày | Duyệt (2026-11-21) |
 | [CR-026](#cr-026) | Gộp Tủ đồ vào trang Hồ sơ: tab Bạn đồng hành (`/profile`) và Phụ kiện (`/profile/accessories`), bỏ `/wardrobe` | 2026-11-21 | Thay đổi thiết kế | +0,5 ngày | Duyệt (2026-11-21) |
 | [CR-027](#cr-027) | Game quản trị viên tắt cũng ẩn ở Luyện tập (RPC công khai `party_disabled_games`) | 2026-11-21 | Đổi luật | +0,5 ngày | Duyệt (2026-11-21) — Kiểm tra não chờ quyết định |
+| [CR-028](#cr-028) | Khu Arcade `/arcade/` cho game ngoài vòng chơi Brain Rizz; game đầu: Phá Án (suy luận trên lưới), 30 vụ án tự sáng tác 4×4 → 12×12 | 2026-12-03 | Thêm tính năng | +2–3 ngày | Duyệt (2026-12-03) |
+| [CR-029](#cr-029) | Phá Án: bố cục rộng + thẻ nghi phạm kèm manh mối, nhạc + hiệu ứng, poster; thống kê theo tài khoản (Supabase); phòng chơi chung Arcade dùng cho mọi game + con trỏ trực tiếp | 2026-12-03 | Thêm tính năng | +3–4 ngày | Duyệt (2026-12-03) |
 
 ---
 
@@ -629,6 +631,48 @@ Tiêu chí duyệt nhanh: CR phải hỗ trợ ít nhất một [trụ cột thi
 - **Quyết định:** **Duyệt** (2026-11-21) — chủ dự án yêu cầu và duyệt; phạm vi Luyện tập + thẻ menu, Kiểm tra não để sau.
 - **Tài liệu kéo theo:** SRS (UC-13, UC-24 quy tắc, FR-QT-03, FR-MR-18, Dữ liệu), [kế hoạch quản trị](../01-product/admin-console.md), [bản đồ URL](../01-product/practice-favorites-howto-routes.md#34-bản-đồ-url-frontend-dev), [supabase-setup](../03-guides/supabase-setup.md) mục 11, [deployment](../03-guides/deployment.md), folder-structure, features.md, changelog.
 - **Kết quả:** code xong trên nhánh `claude/ui-fixes-optimization-e45651` (2026-11-21), chờ QA. **Chủ dự án cần chạy migration** trên Supabase (chạy lúc nào cũng được; chưa chạy thì Luyện tập hiện đủ danh mục như cũ).
+
+---
+
+### CR-028
+
+**Khu Arcade + game Phá Án**
+
+- **Ngày mở:** 2026-12-03 · **Loại:** Thêm tính năng · **Người đề xuất:** chủ dự án — chủ dự án yêu cầu và duyệt 2026-12-03 ("ok triển khai thử"; cùng ngày yêu cầu thêm: đổi tên thành "Phá Án", câu đố phức tạp hơn, tiêu đề từng vụ, vụ lưới lớn tới 12×12).
+- **Mô tả:** khu **Arcade** ở `/arcade/` chứa các game không thuộc vòng chơi party/Luyện tập/Kiểm tra não, giao diện đồng bộ Brain Rizz. Game đầu: **Phá Án** (en "Case Closed", id/URL `chalk-detective`, tên làm việc ban đầu "Thám tử Phấn") — game suy luận một người trên lưới N×N chia phòng: đặt các bạn đồng hành và tang vật sao cho mỗi hàng/cột đúng một quân, không đứng trên đồ chắn, thoả mọi manh mối và dữ kiện chung; thủ phạm là nghi phạm duy nhất cùng phòng với tang vật. **30 vụ** có tiêu đề + lời dẫn, 6 mức độ khó: vụ 1–10 lưới 4×4 → 6×6 (manh mối cơ bản), vụ 11–20 lưới 6×6 → 7×7 (manh mối nâng cao: không cạnh đồ vật, kề chéo, nằm giữa hai người, ở một trong vài phòng…; dữ kiện "phòng X có đúng n người"), vụ 21–30 lưới 8×8 → 12×12 (6–10 phòng, đủ 12 nhân vật). Có đánh dấu ✗, hoàn tác, gợi ý, đồng hồ, phóng to bản đồ lớn, bước "Ai là thủ phạm?", lưu tiến độ trên máy. Lối vào từ menu Brain Rizz.
+- **Lý do:** chủ dự án muốn có thêm game kiểu giải đố/bài để chơi lâu hơn ngoài các vòng 60 giây. Ý tưởng ban đầu là chuyển sách Murdoku thành game; **không làm** vì sách có bản quyền — chỉ giữ thể loại (suy luận trên lưới), toàn bộ bản đồ, manh mối, nhân vật, lời dẫn là nội dung tự sáng tác.
+- **Phân tích tác động:**
+  - *Trụ cột:* trí tuệ + dễ vào (luật 4 dòng, vụ 1 dạy luật).
+  - *Kỹ thuật:* package mới `packages/arcade` (dữ liệu vụ, bộ giải, kiểm cách xếp, gợi ý + test). Web: trang HTML riêng `arcade/`, `arcade/chalk-detective/` (Vite multi-page, [ADR 0019](../02-architecture/decisions/0019-arcade-multi-page.md)), `src/arcade/` (shell, hub, game, i18n namespace `arcade`), thẻ Arcade ở menu, `_redirects`. Không đổi server, giao thức, Supabase, seed minigame.
+  - *Hiệu năng:* gói đầu Brain Rizz không tăng (entry riêng).
+  - *Chi phí:* 0 đồng. *Lịch:* +2–3 ngày.
+- **Quyết định:** **Duyệt** (2026-12-03) — chủ dự án yêu cầu triển khai thử.
+- **Tài liệu kéo theo:** SRS (mục Arcade — bổ sung sau khi chủ dự án chơi thử), ADR 0019, folder-structure, features.md, changelog.
+- **Kết quả:** đang làm trên nhánh `claude/additional-games-plan-b9fc03`. Để sau: kỷ lục theo tài khoản (Supabase), thêm vụ án, game Arcade khác (Sudoku, Blackjack), chơi online.
+
+---
+
+### CR-029
+
+**Phá Án: giao diện thẻ nghi phạm, âm thanh, poster; thống kê theo tài khoản; phòng chơi chung + con trỏ trực tiếp**
+
+- **Ngày mở:** 2026-12-03 · **Loại:** Thêm tính năng · **Người đề xuất:** chủ dự án — yêu cầu và duyệt 2026-12-03 ("Bạn hãy triển khai và deploy luôn lên dev và main cho tôi").
+- **Mô tả:**
+  1. Màn chơi Phá Án dùng hết bề ngang (bớt lề hai bên).
+  2. Bỏ khay chọn quân + danh sách manh mối tách riêng; thay bằng **thẻ nghi phạm kiểu ảnh dán** (ảnh to, tên, bong bóng manh mối ngay dưới ảnh) kéo thả thẳng lên bản đồ; lời dẫn + dữ kiện chung là **mảnh giấy ghi chú** trong cùng khu thẻ.
+  3. Nhạc nền + hiệu ứng âm thanh khi bấm/đặt quân/phá án (dùng hệ nhạc và sfx sẵn có của Brain Rizz, có nút tắt).
+  4. Poster minh hoạ cho thẻ Phá Án ở trang Arcade.
+  5. Lưu thống kê người đăng nhập trên Supabase: chơi từ lúc nào, số lần chơi, vụ đã phá, kỷ lục, số lần phá cùng bạn; hiện ở trang game.
+  6. **Phòng chơi chung Arcade**: tạo phòng, mời bằng mã/link, nhiều người cùng phá một vụ trên một bản đồ; khung phòng dùng lại được cho game Arcade sau (xếp hình, Pikachu…); thấy **con trỏ của người cùng phòng** di chuyển trực tiếp kiểu Figma.
+- **Lý do:** chủ dự án chơi thử bản đầu: thẻ nhân vật + manh mối tách rời khó theo dõi; muốn game sống động hơn (âm thanh, poster) và chơi được cùng bạn bè; thống kê theo tài khoản là việc "để sau" của CR-028.
+- **Phân tích tác động:**
+  - *Trụ cột:* xã hội (chơi chung), trí tuệ, dễ vào.
+  - *Kỹ thuật:* [ADR 0020](../02-architecture/decisions/0020-arcade-coop-rooms.md). `packages/arcade`: khung mô-đun co-op (`coop/`) + mô-đun Phá Án + zod protocol. Server: phòng `arcade` mới (`ArcadeRoom.ts`), ghi thống kê chơi chung; `render.yaml` thêm `packages/arcade/**`. Supabase: migration `arcade_stats` (2 bảng + 4 RPC). Web: giao diện thẻ, âm thanh, poster, kết nối phòng, lớp con trỏ, đồng bộ thống kê. Không đổi phòng party, minigame, seed.
+  - *Hiệu năng:* con trỏ ≤ 20 tin/giây/người gửi, server giới hạn 30; gói đầu Brain Rizz không đổi (Arcade là trang riêng, phần phòng tải khi vào phòng).
+  - *Chi phí:* 0 đồng (Render Free + Supabase Free). *Lịch:* +3–4 ngày.
+- **Quyết định:** **Duyệt** (2026-12-03) — chủ dự án yêu cầu triển khai và deploy lên `dev` và `main`.
+- **Tài liệu kéo theo:** ADR 0020, supabase-setup (migration mới), deployment, folder-structure, features.md, changelog, SRS (mục Arcade — bổ sung sau).
+- **Kết quả:** đang làm trên nhánh `claude/additional-games-plan-b9fc03`.
 
 ---
 

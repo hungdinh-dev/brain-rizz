@@ -46,6 +46,8 @@ export const en: LocaleMessages = {
       accountOffline: "Data server not connected",
       collection: "Minigame collection",
       collectionDesc: "{{count}}/{{total}} minigames available",
+      arcadeTitle: "Arcade",
+      arcadeDesc: "Solo logic games, like Case Closed",
       soon: "Soon",
       soonToast: "This feature is in the works, coming soon!",
       howToToast:
