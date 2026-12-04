@@ -31,7 +31,10 @@ export const COOP_MAX_PLAYERS = 8;
  */
 export const ARCADE_RECONNECT_WINDOW_S = 45;
 
-/** Server chuyển tiếp tối đa ngần này tin con trỏ (`cursor` + `cursor-hide`) mỗi giây mỗi người; dư thì bỏ. */
+/**
+ * Server nhận tối đa ngần này tin tạm (`cursor` + `cursor-hide` + `ping` + `focus`, chung một bộ
+ * đếm) mỗi giây mỗi người; dư thì bỏ. Con trỏ ~20 Hz nên còn chỗ cho `focus`/`ping`.
+ */
 export const CURSOR_MAX_PER_SECOND = 30;
 
 /** Toạ độ con trỏ theo đơn vị mặt chơi, |x|, |y| ≤ số này. */
@@ -94,6 +97,13 @@ export const ArcadeClientMessage = {
    * tính từ giờ server mở ván. Server trả `pong` cho riêng người gửi.
    */
   Ping: "ping",
+  /**
+   * Mọi người, mọi pha: ô/đối tượng đang chọn (`ArcadeFocusSchema`, ADR 0021 mục 3), `null` = bỏ
+   * chọn. Tin tạm như con trỏ (KHÔNG vào state, chung giới hạn tần suất với con trỏ); server chuyển
+   * cho người khác và nhớ giá trị cuối để gửi cho người vào sau. Chỉ gửi khi đổi; nối lại sau rớt
+   * mạng thì gửi lại (server đã xoá khi rớt).
+   */
+  Focus: "focus",
 } as const;
 
 export const ArcadeStartSchema = z.object({ params: z.unknown() });
@@ -121,6 +131,18 @@ export const ArcadeCursorHideSchema = EmptyPayloadSchema;
 /** `ping { clientTime }` — dùng chung schema với phòng party. */
 export const ArcadePingSchema = PingSchema;
 
+/**
+ * `focus { target }`: mã ngắn do game đặt cho thứ đang chọn (vd. Sudoku `"c40"` = ô 40), 1–24 ký tự
+ * a-z, 0-9, gạch ngang; `null` = bỏ chọn. Game tự định nghĩa và tự kiểm ý nghĩa của mã khi nhận.
+ */
+export const ArcadeFocusSchema = z.object({
+  target: z
+    .string()
+    .regex(/^[a-z0-9-]{1,24}$/)
+    .nullable(),
+});
+export type ArcadeFocusInput = z.input<typeof ArcadeFocusSchema>;
+
 // ---------- Server → Client ----------
 
 export const ArcadeServerMessage = {
@@ -134,6 +156,13 @@ export const ArcadeServerMessage = {
   Error: "error",
   /** Trả lời `ping` (`ArcadePongPayload`), chỉ gửi cho người hỏi. */
   Pong: "pong",
+  /**
+   * Ô/đối tượng người khác đang chọn (`ArcadeFocusPayload`). Không gửi lại người gửi. Ngay khi vào
+   * phòng (và khi nối lại) mỗi người nhận một tin cho từng người khác đang chọn gì đó. `target: null`
+   * khi họ bỏ chọn, rớt mạng hoặc rời phòng. Rớt mạng rồi nối lại: nên xoá hết focus đã nhớ lúc rớt
+   * vì server gửi lại toàn bộ (chỉ các `target` khác `null`).
+   */
+  Focus: "focus",
 } as const;
 
 /** `pong { clientTime, serverTime }` — như phòng party (`estimateClock` của shared). */
@@ -149,6 +178,13 @@ export interface ArcadeCursorPayload {
 
 export interface ArcadeCursorHidePayload {
   id: string;
+}
+
+export interface ArcadeFocusPayload {
+  /** sessionId người đang chọn (khoá trong `players`). */
+  id: string;
+  /** Mã do game đặt (đã qua `ArcadeFocusSchema`), `null` = bỏ chọn / rời phòng. */
+  target: string | null;
 }
 
 /** `kind: "start"` do phòng phát khi chủ phòng mở ván; các `kind` khác do mô-đun game đặt. */

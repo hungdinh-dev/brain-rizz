@@ -6,6 +6,7 @@ import {
   type ArcadeCursorPayload,
   type ArcadeErrorPayload,
   type ArcadeEventPayload,
+  type ArcadeFocusPayload,
   type ArcadeJoinOptions,
   type ArcadePlayerView,
   type ArcadePongPayload,
@@ -17,7 +18,9 @@ import {
   type ChalkDetectiveCoopAction,
   type ChalkDetectiveCoopState,
   CURSOR_MAX_PER_SECOND,
+  generateSudoku,
   parseSnapshot,
+  type SudokuState,
 } from "@brain-rizz/arcade";
 import { isValidRoomCode, ROOM_NAME } from "@brain-rizz/shared";
 import { matchMaker } from "colyseus";
@@ -54,6 +57,29 @@ async function join(room: ArcadeRoom, name: string, opts: Partial<ArcadeJoinOpti
   return client;
 }
 type TestClient = Awaited<ReturnType<typeof join>>;
+
+/**
+ * Như `join` nhưng ghi tin `focus` ngay khi SDK trả phòng (trước state đầu), như web gắn handler ngay
+ * sau `create`/`joinById`: bắt được cả các tin server gửi trong `onJoin`. `hadState[i]` = lúc nhận tin
+ * thứ i, state đầu đã về chưa (web cần state để biết tên/màu của `id`).
+ */
+async function joinWatchingFocus(room: ArcadeRoom, name: string) {
+  const client = await colyseus.sdk.joinById(room.roomId, { gameId: GAME, name });
+  return watchFocus(client);
+}
+
+function watchFocus(client: TestClient) {
+  for (const type of Object.values(ArcadeServerMessage)) client.onMessage(type, () => {});
+  const focus = collect<ArcadeFocusPayload>(client, ArcadeServerMessage.Focus);
+  const hadState: boolean[] = [];
+  client.onMessage(ArcadeServerMessage.Focus, () => {
+    hadState.push(client.state?.gameId === GAME);
+  });
+  return { client, focus, hadState };
+}
+
+/** Sắp theo `id` (thứ tự tin trong ảnh chụp focus theo thứ tự chọn, không cố định). */
+const byId = (list: ArcadeFocusPayload[]) => [...list].sort((x, y) => x.id.localeCompare(y.id));
 
 /** Ghi lại mọi tin `type` client nhận được từ lúc gọi. */
 function collect<T>(client: TestClient, type: string): T[] {
@@ -572,6 +598,385 @@ describe("ArcadeRoom", () => {
       expect(limiter.consume("a", 1_100)).toBe(true);
       limiter.forget("a");
       expect(limiter.consume("a", 1_100)).toBe(true);
+    });
+  });
+
+  describe("ô đang chọn (focus, ADR 0021)", () => {
+    it("chuyển cho người khác kèm id, không gửi lại người gửi, không vào state; sai schema / không đổi thì bỏ", async () => {
+      const room = await createRoom({ caseId: "case-01" });
+      const a = await join(room, "An");
+      const b = await join(room, "Bình");
+      const c = await join(room, "Chi");
+      const toA = collect<ArcadeFocusPayload>(a, ArcadeServerMessage.Focus);
+      const toB = collect<ArcadeFocusPayload>(b, ArcadeServerMessage.Focus);
+      const toC = collect<ArcadeFocusPayload>(c, ArcadeServerMessage.Focus);
+      const errorsA = collect<ArcadeErrorPayload>(a, ArcadeServerMessage.Error);
+      const version = room.state.version;
+
+      for (const bad of [{ target: "C40" }, { target: "" }, "c40", { target: 40 }, {}, null]) {
+        a.send(ArcadeClientMessage.Focus, bad);
+      }
+      a.send(ArcadeClientMessage.Focus, { target: "c40", id: b.sessionId });
+      // Gửi lại đúng ô đang chọn: không phát lại.
+      a.send(ArcadeClientMessage.Focus, { target: "c40" });
+      a.send(ArcadeClientMessage.Focus, { target: "c41" });
+      await until(() => toB.length === 2 && toC.length === 2);
+      const want = [
+        { id: a.sessionId, target: "c40" },
+        { id: a.sessionId, target: "c41" },
+      ];
+      expect(toB).toEqual(want);
+      expect(toC).toEqual(want);
+
+      // Bỏ chọn → null; bỏ chọn lần nữa (đang không chọn gì) thì không phát.
+      a.send(ArcadeClientMessage.Focus, { target: null });
+      a.send(ArcadeClientMessage.Focus, { target: null });
+      await until(() => toB.length === 3 && toC.length === 3);
+      expect(toC[2]).toEqual({ id: a.sessionId, target: null });
+      b.send(ArcadeClientMessage.Focus, { target: null });
+      b.send(ArcadeClientMessage.Focus, { target: "piece-bo" });
+      await until(() => toC.length === 4 && toA.length === 1);
+      expect(toC[3]).toEqual({ id: b.sessionId, target: "piece-bo" });
+      expect(toA).toEqual([{ id: b.sessionId, target: "piece-bo" }]);
+
+      await settle();
+      expect(toB).toHaveLength(3);
+      expect(toA).toHaveLength(1);
+      // Không đụng state, không báo lỗi.
+      expect(room.state.version).toBe(version);
+      expect(JSON.stringify(room.state.toJSON())).not.toContain("piece-bo");
+      expect(errorsA).toEqual([]);
+    });
+
+    it("người vào sau nhận ngay focus đang có (sau state đầu); rớt mạng → null, nối lại nhận lại toàn bộ", async () => {
+      const room = await createRoom({ caseId: "case-01" });
+      const a = await join(room, "An");
+      const b = await join(room, "Bình");
+      const toA = collect<ArcadeFocusPayload>(a, ArcadeServerMessage.Focus);
+      const toB = collect<ArcadeFocusPayload>(b, ArcadeServerMessage.Focus);
+      a.send(ArcadeClientMessage.Focus, { target: "c40" });
+      b.send(ArcadeClientMessage.Focus, { target: "c7" });
+      await until(() => toA.length === 1 && toB.length === 1);
+
+      const c = await joinWatchingFocus(room, "Chi");
+      await c.client.waitForInitialState();
+      await until(() => c.focus.length === 2);
+      expect(byId(c.focus)).toEqual(
+        byId([
+          { id: a.sessionId, target: "c40" },
+          { id: b.sessionId, target: "c7" },
+        ]),
+      );
+      // Tin tới sau state đầu: web đã biết tên/màu người chọn.
+      expect(c.hadState).toEqual([true, true]);
+      c.client.send(ArcadeClientMessage.Focus, { target: "c3" });
+      await until(() => toA.length === 2 && toB.length === 2);
+
+      // Bình rớt mạng: người khác nhận null.
+      const toC = collect<ArcadeFocusPayload>(c.client, ArcadeServerMessage.Focus);
+      const token = b.reconnectionToken;
+      b.reconnection.enabled = false;
+      await b.leave(false);
+      await until(() => player(room, b).connected === false);
+      await until(() => toA.length === 3 && toC.length === 1);
+      expect(toA[2]).toEqual({ id: b.sessionId, target: null });
+      expect(toC[0]).toEqual({ id: b.sessionId, target: null });
+
+      // Trong lúc Bình rớt, An đổi ô (Bình lỡ tin này).
+      a.send(ArcadeClientMessage.Focus, { target: "c50" });
+      await until(() => toC.length === 2);
+
+      const back = watchFocus(await colyseus.sdk.reconnect(token));
+      await until(() => player(room, b).connected === true);
+      await until(() => back.focus.length === 2);
+      expect(byId(back.focus)).toEqual(
+        byId([
+          { id: a.sessionId, target: "c50" },
+          { id: c.client.sessionId, target: "c3" },
+        ]),
+      );
+      expect(back.hadState).toEqual([true, true]);
+
+      // Server đã quên ô của Bình: người vào sau không thấy; Bình tự gửi lại thì mới có.
+      const d = await joinWatchingFocus(room, "Dũng");
+      await d.client.waitForInitialState();
+      await until(() => d.focus.length === 2);
+      await settle();
+      expect(d.focus.map((f) => f.id).sort()).toEqual([a.sessionId, c.client.sessionId].sort());
+      back.client.send(ArcadeClientMessage.Focus, { target: "c7" });
+      await until(() => d.focus.length === 3);
+      expect(d.focus[2]).toEqual({ id: b.sessionId, target: "c7" });
+    });
+
+    it("rời phòng → null và quên; phòng khác không nhận", async () => {
+      const room = await createRoom({ caseId: "case-01" });
+      const other = await createRoom({ caseId: "case-01" });
+      const a = await join(room, "An");
+      const b = await join(room, "Bình");
+      const x = await join(other, "Xuân");
+      const toB = collect<ArcadeFocusPayload>(b, ArcadeServerMessage.Focus);
+      const toX = collect<ArcadeFocusPayload>(x, ArcadeServerMessage.Focus);
+
+      a.send(ArcadeClientMessage.Focus, { target: "c1" });
+      await until(() => toB.length === 1);
+      await a.leave();
+      await until(() => toB.length === 2);
+      expect(toB[1]).toEqual({ id: a.sessionId, target: null });
+
+      const c = await joinWatchingFocus(room, "Chi");
+      await c.client.waitForInitialState();
+      await settle(100);
+      expect(c.focus).toEqual([]);
+      expect(toX).toEqual([]);
+    });
+
+    it("chung giới hạn với con trỏ (dư thì bỏ) nhưng không chặn lệnh chơi", async () => {
+      const room = await createRoom({ caseId: "case-01" });
+      const a = await join(room, "An");
+      const b = await join(room, "Bình");
+      const cursorsB = collect<ArcadeCursorPayload>(b, ArcadeServerMessage.Cursor);
+      const focusB = collect<ArcadeFocusPayload>(b, ArcadeServerMessage.Focus);
+      const clock = freezeNow();
+      try {
+        clock.set(clock.get() + 10_000);
+        // 20 con trỏ + 10 focus (đổi ô liên tục) = hết lượt của 1 giây.
+        const focusSent = CURSOR_MAX_PER_SECOND - 20;
+        for (let i = 0; i < 20; i++) {
+          a.send(ArcadeClientMessage.Cursor, { x: i / 10, y: 0, surface: "board" });
+        }
+        for (let i = 0; i < focusSent; i++) {
+          a.send(ArcadeClientMessage.Focus, { target: `c${i}` });
+        }
+        a.send(ArcadeClientMessage.Focus, { target: "c80" });
+        a.send(ArcadeClientMessage.Cursor, { x: 9, y: 9, surface: "board" });
+        await until(() => cursorsB.length === 20 && focusB.length === focusSent);
+        await settle(100);
+        expect(cursorsB).toHaveLength(20);
+        expect(focusB).toHaveLength(focusSent);
+        expect(focusB.at(-1)?.target).toBe(`c${focusSent - 1}`);
+
+        // Hết lượt tin tạm nhưng lệnh chơi vẫn qua (bộ giới hạn riêng).
+        const v = room.state.version;
+        act(a, { type: "mark", cell: [0, 1] });
+        await until(() => room.state.version > v);
+
+        clock.set(clock.get() + 1_000);
+        a.send(ArcadeClientMessage.Focus, { target: "c80" });
+        await until(() => focusB.length === focusSent + 1);
+        expect(focusB.at(-1)).toEqual({ id: a.sessionId, target: "c80" });
+      } finally {
+        clock.restore();
+      }
+    });
+  });
+
+  describe("tạo phòng nhanh (ADR 0021 mục 5)", () => {
+    it("tạo / vào phòng không chờ xác thực token: Supabase treo vẫn nhận state đầu ngay", async () => {
+      let release = () => {};
+      const gate = new Promise<void>((r) => {
+        release = r;
+      });
+      class SlowAuthStore extends MemoryResultStore {
+        override async verifyToken(token: string) {
+          await gate;
+          return super.verifyToken(token);
+        }
+      }
+      const store = new SlowAuthStore(new Map([[TOKEN_A, USER_A]]));
+      setResultStore(store);
+      try {
+        // Đúng đường web dùng: `client.create` (HTTP giữ chỗ + WebSocket) kèm token và tham số ván.
+        const a = await colyseus.sdk.create(ARCADE_ROOM_NAME, {
+          gameId: GAME,
+          name: "An",
+          params: { caseId: "case-01" },
+          accessToken: TOKEN_A,
+        } satisfies ArcadeJoinOptions);
+        for (const type of Object.values(ArcadeServerMessage)) a.onMessage(type, () => {});
+        await a.waitForInitialState();
+        expect(a.state.phase).toBe("playing");
+        expect(a.state.hostId).toBe(a.sessionId);
+        expect(a.state.snapshot).not.toBe("");
+
+        const room = matchMaker.getLocalRoomById(a.roomId) as ArcadeRoom;
+        const b = await join(room, "Bình", { accessToken: TOKEN_A });
+        expect(b.state.players.size).toBe(2);
+      } finally {
+        release();
+      }
+    });
+
+    it("/healthz: nhẹ, không cache (web gọi để đánh thức server), gọi được từ origin khác", async () => {
+      const port = (colyseus.server as unknown as { port: number }).port;
+      const res = await fetch(`http://127.0.0.1:${port}/healthz`, {
+        headers: { Origin: "https://brain-rizz.pages.dev" },
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(res.headers.get("access-control-allow-origin")).toBeTruthy();
+      expect(await res.json()).toMatchObject({ ok: true });
+    });
+  });
+
+  describe("Sudoku chơi chung (CR-030, QA)", () => {
+    const SUDOKU = "sudoku";
+    const PARAMS = { mode: "classic", difficulty: 2, seed: 4242 } as const;
+    const puzzle = generateSudoku(PARAMS.mode, PARAMS.difficulty, PARAMS.seed);
+    const empty = puzzle.givens.flatMap((g, i) => (g === 0 ? [i] : []));
+    const answer = (cell: number) => puzzle.solution[cell] ?? 0;
+    const wrong = (cell: number) => (answer(cell) % 9) + 1;
+    // Ván một mình mang sang: còn 4 ô trống cuối, một ô đang điền sai.
+    const open = empty.slice(-4);
+    const carriedWrong = empty[empty.length - 5] ?? 0;
+    const board = puzzle.solution.map((d, i) =>
+      open.includes(i) ? 0 : i === carriedWrong ? wrong(i) : d,
+    );
+    const entries = board.join("");
+
+    function sudoku(room: ArcadeRoom) {
+      const s = parseSnapshot<SudokuState>(room.state.snapshot);
+      if (!s) throw new Error("Chưa mở ván");
+      return s;
+    }
+
+    it("tạo phòng kèm tiến độ (entries, elapsedMs) → mở ván ngay; hai người điền xong → done, ghi thống kê đúng levelId", async () => {
+      const store = new MemoryResultStore(
+        new Map([
+          [TOKEN_A, USER_A],
+          [TOKEN_B, USER_B],
+        ]),
+      );
+      setResultStore(store);
+      const clock = freezeNow();
+      try {
+        const t0 = clock.get() + 10_000;
+        clock.set(t0);
+
+        // Tham số xấu → không tạo phòng (ghi đè ô cho sẵn, bảng đã xong, elapsedMs âm).
+        const given = puzzle.givens.findIndex((g) => g !== 0);
+        const clash = board.map((d, i) => (i === given ? (d % 9) + 1 : d)).join("");
+        for (const bad of [
+          { ...PARAMS, entries: clash },
+          { ...PARAMS, entries: puzzle.solution.join("") },
+          { ...PARAMS, entries, elapsedMs: -1 },
+          { ...PARAMS, entries: entries.slice(1) },
+        ]) {
+          await expect(
+            colyseus.createRoom(ARCADE_ROOM_NAME, { gameId: SUDOKU, params: bad }),
+          ).rejects.toThrow(ARCADE_JOIN_ERRORS.invalidParams);
+        }
+
+        // Đúng đường web dùng: `client.create` kèm token và tham số ván.
+        const a = await colyseus.sdk.create(ARCADE_ROOM_NAME, {
+          gameId: SUDOKU,
+          name: "An",
+          params: { ...PARAMS, entries, elapsedMs: 60_000 },
+          accessToken: TOKEN_A,
+        } satisfies ArcadeJoinOptions);
+        for (const type of Object.values(ArcadeServerMessage)) a.onMessage(type, () => {});
+        await a.waitForInitialState();
+        const room = matchMaker.getLocalRoomById(a.roomId) as ArcadeRoom;
+        expect(room.maxClients).toBe(4);
+        expect(room.state.phase).toBe("playing");
+        const s0 = sudoku(room);
+        expect(s0).toMatchObject({
+          ...PARAMS,
+          values: board,
+          mistakes: 0,
+          hints: 0,
+          startedAt: t0 - 60_000,
+          solvedAt: null,
+        });
+        expect(s0.by.every((x) => x === null)).toBe(true);
+        expect(Object.keys(s0)).not.toContain("solution");
+
+        const b = await join(room, "Bình", { gameId: SUDOKU, accessToken: TOKEN_B });
+        const eventsA = collect<ArcadeEventPayload>(a, ArcadeServerMessage.Event);
+        const errorsA = collect<ArcadeErrorPayload>(a, ArcadeServerMessage.Error);
+        const errorsB = collect<ArcadeErrorPayload>(b, ArcadeServerMessage.Error);
+        const step = async (c: TestClient, action: unknown) => {
+          const v = room.state.version;
+          c.send(ArcadeClientMessage.Action, { action });
+          await until(() => room.state.version > v);
+        };
+        const [o0, o1, o2, o3] = open as [number, number, number, number];
+
+        // Bình điền sai: số vẫn trên bảng, đếm lỗi, cả phòng nhận sự kiện kèm ô + số.
+        await step(b, { type: "set", cell: o0, value: wrong(o0) });
+        expect(sudoku(room)).toMatchObject({ mistakes: 1 });
+        expect(sudoku(room).by[o0]).toBe(player(room, b).color);
+        await until(() => eventsA.length === 1);
+        expect(eventsA[0]).toEqual({
+          kind: "mistake",
+          actor: b.sessionId,
+          data: { cell: o0, value: wrong(o0) },
+        });
+
+        // Ô cho sẵn: mô-đun từ chối, chỉ người gửi nhận lỗi.
+        a.send(ArcadeClientMessage.Action, { action: { type: "set", cell: given, value: 1 } });
+        await until(() => errorsA.length === 1);
+        expect(errorsA[0]).toEqual({ code: "rejected", source: "action", reason: "given" });
+
+        // Sửa số sai mang sang và số sai của nhau; số đúng khoá với người khác.
+        await step(a, { type: "set", cell: carriedWrong, value: answer(carriedWrong) });
+        await step(b, { type: "set", cell: o0, value: answer(o0) });
+        await step(a, { type: "set", cell: o1, value: answer(o1) });
+        await step(b, { type: "set", cell: o2, value: answer(o2) });
+        b.send(ArcadeClientMessage.Action, { action: { type: "erase", cell: o1 } });
+        await until(() => errorsB.length === 1);
+        expect(errorsB[0]).toEqual({ code: "rejected", source: "action", reason: "locked" });
+
+        // Gợi ý điền ô cuối → xong: done + ghi thống kê (thời gian gồm cả phần chơi một mình).
+        clock.set(t0 + 90_000);
+        await step(a, { type: "hint" });
+        expect(room.state.phase).toBe("done");
+        expect(sudoku(room)).toMatchObject({ hints: 1, mistakes: 1, solvedAt: t0 + 90_000 });
+        expect(sudoku(room).values).toEqual(puzzle.solution);
+        await until(() => eventsA.length === 2);
+        expect(eventsA[1]).toEqual({
+          kind: "solved",
+          actor: a.sessionId,
+          data: { cell: o3, value: answer(o3) },
+        });
+        await until(() => store.arcadeResults.length === 2);
+        await settle(100);
+        const rows = [...store.arcadeResults].sort((x, y) => x.userId.localeCompare(y.userId));
+        expect(rows).toEqual([
+          { userId: USER_A, gameId: SUDOKU, levelId: "classic-hard", timeMs: 150_000, coop: true },
+          { userId: USER_B, gameId: SUDOKU, levelId: "classic-hard", timeMs: 150_000, coop: true },
+        ]);
+
+        // Đã xong: hành động bị chặn ở pha, không ghi thêm.
+        b.send(ArcadeClientMessage.Action, { action: { type: "reset" } });
+        await until(() => errorsB.length === 2);
+        expect(errorsB[1]).toEqual({ code: "bad-phase", source: "action" });
+        expect(store.arcadeCalls).toBe(2);
+      } finally {
+        clock.restore();
+      }
+    });
+
+    it("hành động xấu bị zod chặn trước mô-đun: không đổi state, chỉ người gửi nhận `invalid`", async () => {
+      const room = (await colyseus.createRoom(ARCADE_ROOM_NAME, {
+        gameId: SUDOKU,
+        params: PARAMS,
+      })) as ArcadeRoom;
+      const a = await join(room, "An", { gameId: SUDOKU });
+      const errorsA = collect<ArcadeErrorPayload>(a, ArcadeServerMessage.Error);
+      const version = room.state.version;
+      const bad = [
+        { type: "set", cell: 81, value: 1 },
+        { type: "set", cell: 0, value: 0 },
+        { type: "set", cell: 0, value: 2.5 },
+        { type: "erase", cell: -1 },
+        { type: "hint", cell: "c40" },
+        { type: "note", cell: 3, value: 1 },
+      ];
+      for (const action of bad) a.send(ArcadeClientMessage.Action, { action });
+      await until(() => errorsA.length === bad.length);
+      expect(errorsA.every((e) => e.code === "invalid" && e.source === "action")).toBe(true);
+      await settle();
+      expect(room.state.version).toBe(version);
     });
   });
 

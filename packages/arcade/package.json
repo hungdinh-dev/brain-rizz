@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "sudoku-bank": "node scripts/build-sudoku-bank.mjs",
     "clean": "rm -rf dist .turbo"
   },
   "dependencies": {

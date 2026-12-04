@@ -39,8 +39,11 @@ const server = defineServer({
   },
 
   express: (app) => {
-    // Health check cho Fly.io / Render / uptime monitor.
+    // Health check cho Fly.io / Render / uptime monitor. Trang game Arcade cũng gọi (fetch no-cors,
+    // không đọc kết quả) ngay khi mở để đánh thức Render sớm (ADR 0021 mục 5): cấm cache để mỗi lần
+    // gọi đều tới server; CORS do router Colyseus tự thêm.
     app.get("/healthz", (_req, res) => {
+      res.set("Cache-Control", "no-store");
       res.json({ ok: true, uptime: process.uptime() });
     });
 

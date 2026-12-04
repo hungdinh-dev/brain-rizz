@@ -12,6 +12,8 @@ import {
   type ArcadeErrorCode,
   type ArcadeErrorPayload,
   type ArcadeEventPayload,
+  type ArcadeFocusPayload,
+  ArcadeFocusSchema,
   ArcadeJoinOptionsSchema,
   type ArcadePhase,
   ArcadePingSchema,
@@ -43,6 +45,11 @@ import { ArcadePlayer, ArcadeState } from "./schema/ArcadeState";
  * tin/giây/người (dư thì bỏ, không báo lỗi), chuyển cho mọi người trừ người gửi kèm `id`. Rớt mạng
  * hoặc rời phòng → `cursor-hide`.
  *
+ * Ô đang chọn (`focus`, ADR 0021 mục 3): tin tạm như con trỏ, chung bộ giới hạn. Khác con trỏ ở chỗ
+ * server nhớ giá trị cuối của từng người để gửi ngay cho người vào sau / người nối lại (trên điện
+ * thoại không có con trỏ rê, ô đang chọn là thứ duy nhất cho biết bạn đang nhìn đâu). Rớt mạng hoặc
+ * rời phòng → `focus { id, target: null }` và quên; nối lại thì client tự gửi lại.
+ *
  * Vào bằng mã 4 ký tự như phòng party (`generateRoomCode`, phòng riêng). Rời phòng: client gửi
  * LEAVE_ROOM của Colyseus rồi tự đóng (`closeRoom` của web) — không dựa vào khung đóng (ADR 0018).
  * Phòng không bao giờ tự đóng kết nối của ai; trống thì Colyseus tự huỷ.
@@ -70,6 +77,8 @@ export class ArcadeRoom extends Room<{ state: ArcadeState }> {
    * cho cả phòng và không đốt CPU server Free. Cùng kiểu cửa sổ trượt với con trỏ.
    */
   private actions = new CursorLimiter(ARCADE_ACTION_MAX_PER_SECOND);
+  /** sessionId → `target` cuối (khác `null`) của tin `focus`. Không vào state, không lưu khi rớt mạng. */
+  private focus = new Map<string, string>();
 
   override messages = {
     [ArcadeClientMessage.Start]: (client: Client, raw: unknown) => {
@@ -140,6 +149,20 @@ export class ArcadeRoom extends Room<{ state: ArcadeState }> {
       const pong: ArcadePongPayload = { clientTime: msg.data.clientTime, serverTime: Date.now() };
       client.send(ArcadeServerMessage.Pong, pong);
     },
+
+    // Ô/đối tượng đang chọn (ADR 0021). Chung giới hạn với con trỏ; sai schema thì bỏ lặng lẽ.
+    [ArcadeClientMessage.Focus]: (client: Client, raw: unknown) => {
+      if (!this.allowCursor(client)) return;
+      const msg = ArcadeFocusSchema.safeParse(raw);
+      if (!msg.success) return;
+      const id = client.sessionId;
+      const target = msg.data.target;
+      // Không đổi (kể cả bỏ chọn khi chưa chọn gì) thì không phát lại cho cả phòng.
+      if ((this.focus.get(id) ?? null) === target) return;
+      if (target === null) this.focus.delete(id);
+      else this.focus.set(id, target);
+      this.broadcastFocus(client, target);
+    },
   };
 
   // ---------------------------------------------------------------- lifecycle
@@ -173,13 +196,16 @@ export class ArcadeRoom extends Room<{ state: ArcadeState }> {
     player.character = resolveLoadout(requested, null).avatar;
     this.state.players.set(client.sessionId, player);
     if (!this.state.hostId) this.state.hostId = client.sessionId;
+    // Xác thực token chạy nền: không `await` gì ở đây để state đầu về ngay (ADR 0021 mục 5).
     this.authenticate(client.sessionId, opts.accessToken, requested);
+    this.sendFocusSnapshot(client);
   }
 
   override async onDrop(client: Client) {
     const p = this.state.players.get(client.sessionId);
     if (p) p.connected = false;
     this.hideCursor(client);
+    this.clearFocus(client);
     // Giữ chỗ (và quyền chủ phòng) để người chơi điện thoại chuyển app / mất sóng quay lại được.
     await this.allowReconnection(client, ARCADE_RECONNECT_WINDOW_S);
   }
@@ -187,6 +213,8 @@ export class ArcadeRoom extends Room<{ state: ArcadeState }> {
   override onReconnect(client: Client) {
     const p = this.state.players.get(client.sessionId);
     if (p) p.connected = true;
+    // Trong lúc rớt mạng có thể đã lỡ tin `focus` của người khác: gửi lại toàn bộ.
+    this.sendFocusSnapshot(client);
   }
 
   override onLeave(client: Client) {
@@ -196,6 +224,7 @@ export class ArcadeRoom extends Room<{ state: ArcadeState }> {
     this.cursors.forget(id);
     this.actions.forget(id);
     this.hideCursor(client);
+    this.clearFocus(client);
     if (this.state.hostId === id) this.state.hostId = this.nextHost();
   }
 
@@ -281,7 +310,7 @@ export class ArcadeRoom extends Room<{ state: ArcadeState }> {
 
   // ---------------------------------------------------------------- helpers
 
-  /** Con trỏ chỉ từ người đang trong phòng, trong giới hạn tần suất. */
+  /** Tin tạm (con trỏ, ping, focus) chỉ từ người đang trong phòng, trong giới hạn tần suất chung. */
   private allowCursor(client: Client) {
     return (
       this.state.players.has(client.sessionId) && this.cursors.consume(client.sessionId, Date.now())
@@ -291,6 +320,30 @@ export class ArcadeRoom extends Room<{ state: ArcadeState }> {
   private hideCursor(client: Client) {
     const payload: ArcadeCursorHidePayload = { id: client.sessionId };
     this.broadcast(ArcadeServerMessage.CursorHide, payload, { except: client });
+  }
+
+  private broadcastFocus(client: Client, target: string | null) {
+    const payload: ArcadeFocusPayload = { id: client.sessionId, target };
+    this.broadcast(ArcadeServerMessage.Focus, payload, { except: client });
+  }
+
+  /** Rớt mạng / rời phòng: quên ô đang chọn và báo người khác bỏ (như `cursor-hide`). */
+  private clearFocus(client: Client) {
+    this.focus.delete(client.sessionId);
+    this.broadcastFocus(client, null);
+  }
+
+  /**
+   * Gửi riêng cho `client` ô người khác đang chọn, mỗi người một tin `focus` (vào phòng / nối lại).
+   * Gọi trong `onJoin`/`onReconnect`: Colyseus giữ tin trong hàng chờ tới khi client xác nhận vào
+   * phòng rồi phát ngay sau state đầu, nên handler gắn ngay sau `create`/`joinById` vẫn nhận được.
+   */
+  private sendFocusSnapshot(client: Client) {
+    for (const [id, target] of this.focus) {
+      if (id === client.sessionId) continue;
+      const payload: ArcadeFocusPayload = { id, target };
+      client.send(ArcadeServerMessage.Focus, payload);
+    }
   }
 
   private broadcastEvent(event: ArcadeEventPayload) {

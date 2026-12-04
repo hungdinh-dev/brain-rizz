@@ -2,10 +2,13 @@ import { MAX_ACCESS_TOKEN_LENGTH, MAX_NAME_LENGTH } from "@brain-rizz/shared";
 import { describe, expect, it } from "vitest";
 import {
   ArcadeActionSchema,
+  ArcadeClientMessage,
   ArcadeCursorHideSchema,
   ArcadeCursorSchema,
+  ArcadeFocusSchema,
   ArcadeJoinOptionsSchema,
   ArcadePingSchema,
+  ArcadeServerMessage,
   ArcadeStartSchema,
   CURSOR_COORD_LIMIT,
   parseSnapshot,
@@ -105,6 +108,31 @@ describe("giao thức phòng Arcade", () => {
     ]) {
       expect(ArcadePingSchema.safeParse(bad).success).toBe(false);
     }
+  });
+
+  it("focus: mã 1–24 ký tự a-z/0-9/gạch ngang hoặc null (bỏ chọn); trường lạ bị bỏ", () => {
+    expect(ArcadeFocusSchema.parse({ target: "c40" })).toEqual({ target: "c40" });
+    expect(ArcadeFocusSchema.parse({ target: null, id: "gia-mao" })).toEqual({ target: null });
+    expect(ArcadeFocusSchema.parse({ target: "a".repeat(24) }).target).toHaveLength(24);
+    expect(ArcadeFocusSchema.parse({ target: "piece-bo-2" }).target).toBe("piece-bo-2");
+    for (const bad of [
+      null,
+      undefined,
+      {},
+      { target: "" },
+      { target: "a".repeat(25) },
+      { target: "C40" },
+      { target: "c 40" },
+      { target: "ô-40" },
+      { target: "c40\n" },
+      { target: 40 },
+      { target: ["c40"] },
+      "c40",
+    ]) {
+      expect(ArcadeFocusSchema.safeParse(bad).success, String(JSON.stringify(bad))).toBe(false);
+    }
+    expect(ArcadeClientMessage.Focus).toBe("focus");
+    expect(ArcadeServerMessage.Focus).toBe("focus");
   });
 
   it("parseSnapshot: chuỗi rỗng (chưa mở ván) → null", () => {
