@@ -1,4 +1,5 @@
 import { chalkDetectiveCoop } from "../chalk-detective/coop";
+import { jigsawCoop } from "../jigsaw/coop";
 import { sudokuCoop } from "../sudoku/coop";
 import type { AnyCoopGameModule } from "./types";
 
@@ -9,6 +10,7 @@ import type { AnyCoopGameModule } from "./types";
 export const COOP_GAMES: Readonly<Record<string, AnyCoopGameModule>> = {
   [chalkDetectiveCoop.id]: chalkDetectiveCoop,
   [sudokuCoop.id]: sudokuCoop,
+  [jigsawCoop.id]: jigsawCoop,
 };
 
 /** Mô-đun co-op của game `gameId`, hoặc `undefined` nếu game không chơi chung được. */

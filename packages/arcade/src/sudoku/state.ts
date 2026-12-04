@@ -22,8 +22,18 @@ import { SUDOKU_MODES, type SudokuDifficulty, type SudokuMode, type SudokuPuzzle
  * Ghi chú bút chì KHÔNG nằm trong state: của riêng từng người (ADR 0021 mục 4).
  */
 
-/** Thời gian chơi một mình mang sang phòng tối đa (ms) — 24 giờ. */
+/**
+ * Thời gian chơi một mình mang sang phòng tối đa (ms) — 24 giờ. Cũng là trần `timeMs` của kết quả
+ * (phòng mở quá 24 giờ vẫn ghi được thống kê, ghi 24 giờ).
+ */
 export const SUDOKU_MAX_ELAPSED_MS = 86_400_000;
+/**
+ * Sàn thời gian cho tiến độ mang sang (ms mỗi ô): `elapsedMs` hiệu lực =
+ * `max(elapsedMs, SUDOKU_CARRY_MS_PER_CELL × số ô điền đúng trong entries, không tính ô cho sẵn)`.
+ * Chặn lối tắt "mang bàn gần xong + `elapsedMs` 0 → điền một ô → thống kê vài giây". 1 giây/ô thấp
+ * hơn nhiều tốc độ người thật (Dễ ≈ 5–10 s/ô) nên không phạt người chơi thật.
+ */
+export const SUDOKU_CARRY_MS_PER_CELL = 1_000;
 /** Số lỗi / số gợi ý mang sang phòng tối đa (mỗi bộ đếm). */
 export const SUDOKU_MAX_COUNTER = 9999;
 
@@ -50,7 +60,8 @@ export const SUDOKU_PARAMS_ISSUES = {
  * - `entries`: 81 ký tự `0-9` (tiến độ trên bảng); ô cho sẵn phải trùng số của đề hoặc `0`; ô khác
  *   nhận mọi chữ số (số sai vẫn mang sang và hiện đỏ). Không nhận bảng đã giải xong.
  * - `elapsedMs`: thời gian đã chơi (≤ 24 giờ) — đồng hồ phòng chạy tiếp từ đó
- *   (`startedAt = now − elapsedMs`).
+ *   (`startedAt = now − elapsedMs`), nhưng không ít hơn sàn `SUDOKU_CARRY_MS_PER_CELL` × số ô điền
+ *   đúng mang sang (xem `createSudokuState`).
  * - `mistakes`, `hints`: số lỗi / số gợi ý đã dùng (nguyên 0..`SUDOKU_MAX_COUNTER`) — bộ đếm của
  *   phòng bắt đầu từ đó thay vì 0.
  */
@@ -184,17 +195,26 @@ const counterOf = (n: number | undefined): number =>
  * Ván mới từ tham số (đã qua `SudokuParamsSchema`). `entries` sai định dạng hoặc ghi đè ô cho sẵn
  * thì bỏ qua phần sai; `mistakes`/`hints`/`elapsedMs` ngoài khoảng thì kẹp lại (phòng hờ khi gọi
  * không qua zod).
+ *
+ * Tiến độ mang sang: `elapsedMs` hiệu lực không dưới `SUDOKU_CARRY_MS_PER_CELL` × số ô điền đúng nhận
+ * từ `entries` (không tính ô cho sẵn), kẹp 24 giờ — chặn lối tắt qua phòng để ghi thống kê thời gian
+ * ảo. Thống kê chơi một mình vẫn do máy khách gửi (RPC), nên đây không phải chống gian lận đầy đủ.
  */
 export function createSudokuState(params: SudokuParams, now: number): SudokuState {
   const puzzle = generateSudoku(params.mode, params.difficulty, params.seed);
   const values = puzzle.givens.slice();
   const entries = params.entries;
+  let carriedCorrect = 0;
   if (entries !== undefined && /^[0-9]{81}$/.test(entries)) {
     for (let i = 0; i < CELL_COUNT; i++) {
-      if (values[i] === 0) values[i] = entries.charCodeAt(i) - 48;
+      if (values[i] !== 0) continue;
+      values[i] = entries.charCodeAt(i) - 48;
+      if (values[i] === puzzle.solution[i]) carriedCorrect++;
     }
   }
-  const elapsed = Math.min(Math.max(0, Math.floor(params.elapsedMs ?? 0)), SUDOKU_MAX_ELAPSED_MS);
+  const claimed = Number.isFinite(params.elapsedMs) ? Math.floor(params.elapsedMs as number) : 0;
+  const floor = SUDOKU_CARRY_MS_PER_CELL * carriedCorrect;
+  const elapsed = Math.min(Math.max(0, claimed, floor), SUDOKU_MAX_ELAPSED_MS);
   return {
     mode: params.mode,
     difficulty: params.difficulty,
@@ -312,11 +332,14 @@ export function applySudoku(
   }
 }
 
-/** Ván xong: `levelId` thống kê (`sudokuLevelId`) và thời gian từ lúc mở ván; chưa xong → `null`. */
+/**
+ * Ván xong: `levelId` thống kê (`sudokuLevelId`) và thời gian từ lúc mở ván, kẹp
+ * 0..`SUDOKU_MAX_ELAPSED_MS` (RPC thống kê từ chối quá 24 giờ); chưa xong → `null`.
+ */
 export function sudokuResult(state: SudokuState): { levelId: string; timeMs: number } | null {
   if (state.solvedAt === null) return null;
   return {
     levelId: sudokuLevelId(state.mode, state.difficulty),
-    timeMs: Math.max(0, state.solvedAt - state.startedAt),
+    timeMs: Math.min(Math.max(0, state.solvedAt - state.startedAt), SUDOKU_MAX_ELAPSED_MS),
   };
 }

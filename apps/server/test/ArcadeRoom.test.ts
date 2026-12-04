@@ -19,6 +19,11 @@ import {
   type ChalkDetectiveCoopState,
   CURSOR_MAX_PER_SECOND,
   generateSudoku,
+  type JigsawPiecePose,
+  type JigsawState,
+  jigsawHome,
+  jigsawLayout,
+  jigsawScatter,
   parseSnapshot,
   type SudokuState,
 } from "@brain-rizz/arcade";
@@ -971,6 +976,157 @@ describe("ArcadeRoom", () => {
         { type: "erase", cell: -1 },
         { type: "hint", cell: "c40" },
         { type: "note", cell: 3, value: 1 },
+      ];
+      for (const action of bad) a.send(ArcadeClientMessage.Action, { action });
+      await until(() => errorsA.length === bad.length);
+      expect(errorsA.every((e) => e.code === "invalid" && e.source === "action")).toBe(true);
+      await settle();
+      expect(room.state.version).toBe(version);
+    });
+  });
+
+  describe("Ghép tranh chơi chung (CR-031)", () => {
+    const JIGSAW = "jigsaw";
+    const PARAMS = { picture: "cat-garden", difficulty: 0, seed: 4242 } as const;
+    const layout = jigsawLayout(PARAMS.difficulty);
+    const scatter = jigsawScatter(PARAMS.difficulty, PARAMS.seed);
+    const home = (i: number) => jigsawHome(layout, i);
+    // Ván một mình mang sang: mảnh 0 + 1 đã đúng chỗ (dính nhau), còn lại ở chỗ rải ban đầu.
+    const carried: JigsawPiecePose[] = scatter.x.map((x, i) =>
+      i < 2 ? [home(i).x, home(i).y, 0] : [x, scatter.y[i] ?? 0, 0],
+    );
+
+    function jigsaw(room: ArcadeRoom) {
+      const s = parseSnapshot<JigsawState>(room.state.snapshot);
+      if (!s) throw new Error("Chưa mở ván");
+      return s;
+    }
+
+    it("tạo phòng kèm bàn đang ghép → server tự suy nhóm/khoá; hai người thả hết mảnh → done, thống kê đúng levelId", async () => {
+      const store = new MemoryResultStore(
+        new Map([
+          [TOKEN_A, USER_A],
+          [TOKEN_B, USER_B],
+        ]),
+      );
+      setResultStore(store);
+      const clock = freezeNow();
+      try {
+        const t0 = clock.get() + 10_000;
+        clock.set(t0);
+
+        // Tham số xấu → không tạo phòng.
+        const solved = carried.map((_, i) => [home(i).x, home(i).y, 0]);
+        for (const bad of [
+          { ...PARAMS, pieces: carried.slice(1) },
+          { ...PARAMS, pieces: carried.map((p, i) => (i === 5 ? [p[0], p[1], 1] : p)) },
+          { ...PARAMS, pieces: carried.map((p, i) => (i === 5 ? [4000, p[1], 0] : p)) },
+          { ...PARAMS, pieces: solved },
+          { ...PARAMS, picture: "mona-lisa" },
+          { ...PARAMS, elapsedMs: -1 },
+        ]) {
+          await expect(
+            colyseus.createRoom(ARCADE_ROOM_NAME, { gameId: JIGSAW, params: bad }),
+          ).rejects.toThrow(ARCADE_JOIN_ERRORS.invalidParams);
+        }
+
+        // Đúng đường web dùng: `client.create` kèm token và tham số ván.
+        const a = await colyseus.sdk.create(ARCADE_ROOM_NAME, {
+          gameId: JIGSAW,
+          name: "An",
+          params: { ...PARAMS, pieces: carried, elapsedMs: 30_000, moves: 3 },
+          accessToken: TOKEN_A,
+        } satisfies ArcadeJoinOptions);
+        for (const type of Object.values(ArcadeServerMessage)) a.onMessage(type, () => {});
+        await a.waitForInitialState();
+        const room = matchMaker.getLocalRoomById(a.roomId) as ArcadeRoom;
+        expect(room.maxClients).toBe(4);
+        expect(room.state.phase).toBe("playing");
+        const s0 = jigsaw(room);
+        expect(s0).toMatchObject({ ...PARAMS, moves: 3, startedAt: t0 - 30_000, solvedAt: null });
+        expect(s0.group.slice(0, 3)).toEqual([0, 0, 2]);
+        expect(s0.placed.slice(0, 3)).toEqual([true, true, false]);
+
+        const b = await join(room, "Bình", { gameId: JIGSAW, accessToken: TOKEN_B });
+        const eventsA = collect<ArcadeEventPayload>(a, ArcadeServerMessage.Event);
+        const errorsA = collect<ArcadeErrorPayload>(a, ArcadeServerMessage.Error);
+        const step = async (c: TestClient, action: unknown) => {
+          const v = room.state.version;
+          c.send(ArcadeClientMessage.Action, { action });
+          await until(() => room.state.version > v);
+        };
+
+        // Độ khó Dễ không xoay; nhóm đã khoá không kéo được: chỉ người gửi nhận lỗi.
+        a.send(ArcadeClientMessage.Action, { action: { type: "rotate", group: 3 } });
+        a.send(ArcadeClientMessage.Action, { action: { type: "drop", group: 0, x: 0, y: 500 } });
+        await until(() => errorsA.length === 2);
+        expect(errorsA).toEqual([
+          { code: "rejected", source: "action", reason: "no-rotate" },
+          { code: "rejected", source: "action", reason: "placed" },
+        ]);
+
+        // Bình thả mảnh 2 lệch 0,2 mảnh: hít vào bảng, cả phòng nhận sự kiện kèm nhóm.
+        await step(b, { type: "drop", group: 2, x: home(2).x + 20, y: home(2).y });
+        expect(jigsaw(room)).toMatchObject({ lastBy: player(room, b).color, moves: 4 });
+        expect(jigsaw(room).placed[2]).toBe(true);
+        await until(() => eventsA.length === 1);
+        expect(eventsA[0]).toEqual({ kind: "place", actor: b.sessionId, data: { group: 0 } });
+
+        // Hai người thả xen kẽ các mảnh còn lại; mảnh cuối → xong.
+        const rest = [...Array(layout.count).keys()].filter((i) => !jigsaw(room).placed[i]);
+        for (const [k, i] of rest.entries()) {
+          if (k === rest.length - 1) clock.set(t0 + 90_000);
+          await step(k % 2 ? a : b, { type: "drop", group: i, x: home(i).x, y: home(i).y });
+        }
+        expect(room.state.phase).toBe("done");
+        expect(jigsaw(room)).toMatchObject({ solvedAt: t0 + 90_000, moves: 4 + rest.length });
+        expect(jigsaw(room).placed.every(Boolean)).toBe(true);
+        await until(() => eventsA.length === 1 + rest.length);
+        expect(eventsA[eventsA.length - 1]).toMatchObject({ kind: "solved", data: { group: 0 } });
+        await until(() => store.arcadeResults.length === 2);
+        await settle(100);
+        const rows = [...store.arcadeResults].sort((x, y) => x.userId.localeCompare(y.userId));
+        expect(rows).toEqual([
+          {
+            userId: USER_A,
+            gameId: JIGSAW,
+            levelId: "cat-garden-easy",
+            timeMs: 120_000,
+            coop: true,
+          },
+          {
+            userId: USER_B,
+            gameId: JIGSAW,
+            levelId: "cat-garden-easy",
+            timeMs: 120_000,
+            coop: true,
+          },
+        ]);
+
+        // Đã xong: hành động bị chặn ở pha, không ghi thêm.
+        a.send(ArcadeClientMessage.Action, { action: { type: "reset" } });
+        await until(() => errorsA.length === 3);
+        expect(errorsA[2]).toEqual({ code: "bad-phase", source: "action" });
+        expect(store.arcadeCalls).toBe(2);
+      } finally {
+        clock.restore();
+      }
+    });
+
+    it("hành động xấu bị zod chặn trước mô-đun: không đổi state, chỉ người gửi nhận `invalid`", async () => {
+      const room = (await colyseus.createRoom(ARCADE_ROOM_NAME, {
+        gameId: JIGSAW,
+        params: PARAMS,
+      })) as ArcadeRoom;
+      const a = await join(room, "An", { gameId: JIGSAW });
+      const errorsA = collect<ArcadeErrorPayload>(a, ArcadeServerMessage.Error);
+      const version = room.state.version;
+      const bad = [
+        { type: "drop", group: 1, x: 0.5, y: 0 },
+        { type: "drop", group: 1, x: 0, y: 9_000 },
+        { type: "drop", group: 200, x: 0, y: 0 },
+        { type: "rotate", group: 1, turns: 7 },
+        { type: "drag", group: 1, x: 0, y: 0 },
       ];
       for (const action of bad) a.send(ArcadeClientMessage.Action, { action });
       await until(() => errorsA.length === bad.length);

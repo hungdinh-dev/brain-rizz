@@ -4,6 +4,7 @@ import { cageOf, candidatesOf, isSolved, nextHintCell, peersOf } from "./logic";
 import {
   applySudoku,
   createSudokuState,
+  SUDOKU_CARRY_MS_PER_CELL,
   SUDOKU_MAX_COUNTER,
   SUDOKU_MAX_ELAPSED_MS,
   type SudokuAction,
@@ -133,6 +134,43 @@ describe("createSudokuState", () => {
     const fine = PUZZLE.givens.map((g, i) => (i === GIVEN ? g : i === EMPTY[0] ? 7 : 0)).join("");
     expect(SudokuParamsSchema.safeParse({ ...PARAMS, entries: fine }).success).toBe(true);
     expect(SudokuParamsSchema.safeParse({ ...PARAMS, seed: 2 ** 31 - 1 }).success).toBe(true);
+  });
+});
+
+describe("tiến độ mang sang: sàn thời gian + giới hạn (QA)", () => {
+  it("ca QA: bảng còn một ô + elapsedMs 0, điền một ô → xong nhưng timeMs ≥ sàn", () => {
+    const last = EMPTY[EMPTY.length - 1] ?? 0;
+    const entries = PUZZLE.solution.map((d, i) => (i === last ? 0 : d)).join("");
+    const floor = SUDOKU_CARRY_MS_PER_CELL * (EMPTY.length - 1);
+    const s0 = start({ ...PARAMS, entries, elapsedMs: 0 });
+    expect(s0.startedAt).toBe(T0 - floor);
+    const done = ok(step(s0, { type: "set", cell: last, value: answer(last) }, 0, T0 + 1_000));
+    expect(sudokuResult(done)?.timeMs).toBe(floor + 1_000);
+    expect(sudokuResult(done)?.timeMs).toBeGreaterThanOrEqual(30_000);
+  });
+
+  it("sàn chỉ đếm ô điền đúng (không tính ô cho sẵn, ô sai, ô trống); không hạ elapsedMs lớn hơn", () => {
+    // 3 ô đúng, 2 ô sai, ô cho sẵn ghi lại đúng số của đề.
+    const right = EMPTY.slice(0, 3);
+    const bad = EMPTY.slice(3, 5);
+    const entries = PUZZLE.givens
+      .map((g, i) => (right.includes(i) ? answer(i) : bad.includes(i) ? wrong(i) : g))
+      .join("");
+    expect(start({ ...PARAMS, entries }).startedAt).toBe(T0 - 3 * SUDOKU_CARRY_MS_PER_CELL);
+    expect(start({ ...PARAMS, entries, elapsedMs: 90_000 }).startedAt).toBe(T0 - 90_000);
+    // Không mang `entries` thì không có sàn.
+    expect(start({ ...PARAMS, elapsedMs: 0 }).startedAt).toBe(T0);
+  });
+
+  it("kết quả kẹp tối đa 24 giờ (phòng mở quá lâu vẫn ghi được thống kê)", () => {
+    const last = EMPTY[EMPTY.length - 1] ?? 0;
+    const entries = PUZZLE.solution.map((d, i) => (i === last ? 0 : d)).join("");
+    const s0 = start({ ...PARAMS, entries, elapsedMs: SUDOKU_MAX_ELAPSED_MS });
+    const done = ok(step(s0, { type: "set", cell: last, value: answer(last) }, 0, T0 + 3_600_000));
+    expect(sudokuResult(done)).toEqual({
+      levelId: "classic-medium",
+      timeMs: SUDOKU_MAX_ELAPSED_MS,
+    });
   });
 });
 
