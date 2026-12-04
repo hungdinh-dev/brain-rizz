@@ -8,12 +8,13 @@ import {
   type ArcadeErrorPayload,
   type ArcadeEventPayload,
   type ArcadeJoinOptions,
+  type ArcadePongPayload,
   ArcadeServerMessage,
   type ArcadeStateView,
   CURSOR_COORD_LIMIT,
   parseSnapshot,
 } from "@brain-rizz/arcade";
-import type { CharacterId } from "@brain-rizz/shared";
+import { type CharacterId, type ClockSample, estimateClock } from "@brain-rizz/shared";
 import { Client, type Room } from "@colyseus/sdk";
 import { STORAGE_KEYS, safeSession } from "@/lib/storage";
 import { hasStoredSession, loadSupabase, SUPABASE_CONFIGURED } from "@/lib/supabase";
@@ -389,6 +390,9 @@ function attach(r: Room) {
     }),
   );
 
+  r.onMessage(ArcadeServerMessage.Pong, whileCurrent(r, onPong));
+  syncClock(r);
+
   r.onError((code: number | undefined) => stopFailedReconnect(r, code));
   r.onDrop(
     whileCurrent(r, () => {
@@ -400,6 +404,7 @@ function attach(r: Room) {
     whileCurrent(r, () => {
       storeToken(r);
       useArcadeRoom.setState({ status: "online" });
+      syncClock(r);
     }),
   );
   // Phòng đóng ngoài ý muốn (server khởi động lại, hết 45 s giữ chỗ, nối lại thất bại). `leaveRoom`
@@ -416,4 +421,34 @@ function attach(r: Room) {
       emitArcadeSignal({ type: "lost", code });
     }),
   );
+}
+
+// ---------------------------------------------------------------- đồng bộ giờ
+
+/** Mẫu ping/pong của lượt đo gần nhất (như phòng party, `estimateClock` lấy mẫu RTT nhỏ nhất). */
+const clockSamples: ClockSample[] = [];
+
+/** Gửi `count` ping cách nhau 150 ms; mỗi pong cập nhật `clockOffset`. */
+function syncClock(r: Room, count = 5) {
+  clockSamples.length = 0;
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      if (room === r && r.connection?.isOpen) {
+        r.send(ArcadeClientMessage.Ping, { clientTime: Date.now() });
+      }
+    }, i * 150);
+  }
+}
+
+function onPong(msg: ArcadePongPayload) {
+  if (!msg || !Number.isFinite(msg.clientTime) || !Number.isFinite(msg.serverTime)) return;
+  clockSamples.push({ t0: msg.clientTime, t1: Date.now(), serverTime: msg.serverTime });
+  useArcadeRoom.setState({ clockOffset: estimateClock(clockSamples).offset });
+}
+
+// Tab ẩn rồi hiện lại (điện thoại chuyển app, máy ngủ) → đo lại độ lệch giờ.
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && room) syncClock(room, 3);
+  });
 }

@@ -22,7 +22,12 @@ import {
   withRoomParam,
 } from "@/arcade/coop";
 import { ArcadeShell } from "@/arcade/shell/ArcadeShell";
-import { mergeStatsIntoSave, recordArcadePlay, recordArcadeSolve } from "@/arcade/stats";
+import {
+  claimArcadePlay,
+  mergeStatsIntoSave,
+  recordArcadePlay,
+  recordArcadeSolve,
+} from "@/arcade/stats";
 import { Button } from "@/components/ui/button";
 import { playSfx } from "@/features/sfx";
 import { SHORT_LANDSCAPE_QUERY, useMediaQuery } from "@/hooks/use-media-query";
@@ -301,14 +306,13 @@ export function ChalkDetectivePage() {
     onStart: useCallback(() => setBrowse(false), []),
   });
 
-  // Mỗi ván chung mới (mã phòng + giờ mở ván) tính một lần chơi trên tài khoản.
-  const countedGames = useRef(new Set<string>());
+  // Mỗi ván chung mới (mã phòng + giờ mở ván) tính một lần chơi trên tài khoản — nhớ trong
+  // sessionStorage nên F5 rồi tự nối lại cùng ván không tính thêm.
   useEffect(() => {
     if (!inRoom || !roomCode || !coopGame) return;
-    const key = `${roomCode}:${coopGame.startedAt}`;
-    if (countedGames.current.has(key)) return;
-    countedGames.current.add(key);
-    void recordArcadePlay(GAME_ID);
+    if (claimArcadePlay(`${GAME_ID}:${roomCode}:${coopGame.startedAt}`)) {
+      void recordArcadePlay(GAME_ID);
+    }
   }, [inRoom, roomCode, coopGame]);
 
   // Cả phòng vừa phá xong (lúc mình đang ở phòng): ghi vụ đã phá + kỷ lục vào bản lưu trên máy.

@@ -337,6 +337,13 @@ export const viArcade = {
       waitHost: "Chờ chủ phòng mở vụ mới…",
       sending: "Đang gửi…",
       changeCase: "Đổi vụ",
+      /** Hỏi lại trước khi "Xoá hết" (chơi chung không có Hoàn tác). */
+      resetConfirm: {
+        title: "Xoá hết bản đồ?",
+        body: "Mọi quân và dấu ✗ trên bản đồ sẽ bị xoá cho cả phòng. Chơi chung không có Hoàn tác.",
+        confirm: "Xoá hết",
+        cancel: "Giữ lại",
+      },
       /** Danh sách vụ khi đang ở phòng. */
       browse: {
         title: "Đang ở phòng {{code}}",

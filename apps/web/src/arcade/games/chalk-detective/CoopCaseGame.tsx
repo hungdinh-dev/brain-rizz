@@ -7,7 +7,7 @@ import type {
 } from "@brain-rizz/arcade";
 import type { CharacterId } from "@brain-rizz/shared";
 import { ArrowRightIcon, LayoutGridIcon, LogOutIcon, RotateCcwIcon } from "lucide-react";
-import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   CursorLayer,
@@ -17,6 +17,7 @@ import {
   useArcadeRoom,
   useCursorSender,
 } from "@/arcade/coop";
+import { QuitDialog } from "@/components/common/QuitDialog";
 import { Button } from "@/components/ui/button";
 import { CaseBoard } from "./CaseBoard";
 import { SolvedPanel } from "./components/EndPanels";
@@ -95,6 +96,7 @@ export function CoopCaseGame({
   const self = useArcadeRoom((s) => s.sessionId);
   const online = useArcadeRoom((s) => s.status === "online");
   const pending = useArcadeRoom((s) => s.pending);
+  const clockOffset = useArcadeRoom((s) => s.clockOffset);
   const playRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -104,10 +106,11 @@ export function CoopCaseGame({
   const done = game.solvedAt !== null;
   const watch = useMemo(
     () => ({
-      // Giờ server lúc mở / phá xong. Lúc đang chơi so với giờ máy này (lệch giờ máy thì kẹp ≥ 0).
-      elapsed: () => Math.max(0, (game.solvedAt ?? Date.now()) - game.startedAt),
+      // Giờ server lúc mở / phá xong. Lúc đang chơi: giờ máy này + độ lệch đo bằng ping (ước lượng
+      // còn sai vài chục ms thì kẹp ≥ 0).
+      elapsed: () => Math.max(0, (game.solvedAt ?? Date.now() + clockOffset) - game.startedAt),
     }),
-    [game.startedAt, game.solvedAt],
+    [game.startedAt, game.solvedAt, clockOffset],
   );
 
   const send = useCallback((action: ChalkDetectiveCoopAction) => sendArcadeAction(action), []);
@@ -120,7 +123,15 @@ export function CoopCaseGame({
     (cell: Cell, mark: boolean) => send({ type: mark ? "mark" : "unmark", cell }),
     [send],
   );
-  const onReset = useCallback(() => send({ type: "reset" }), [send]);
+  // Xoá hết ảnh hưởng cả phòng và không có Hoàn tác → hỏi lại trước. Đang hỏi mà người khác phá
+  // xong vụ hoặc đã xoá hết (không còn gì để xoá) thì đóng hộp, không gửi lệnh vô ích.
+  const [confirmReset, setConfirmReset] = useState(false);
+  const onReset = useCallback(() => setConfirmReset(true), []);
+  const canReset = Object.keys(game.placement).length > 0 || game.marks.length > 0;
+  const resetOpen = confirmReset && !done && canReset;
+  useEffect(() => {
+    if (!resetOpen) setConfirmReset(false);
+  }, [resetOpen]);
   const onAccuse = useCallback((piece: CharacterId) => send({ type: "accuse", piece }), [send]);
 
   // ------------------------------------------------------------ con trỏ
@@ -240,6 +251,15 @@ export function CoopCaseGame({
         pending={pending}
       />
       <CursorLayer players={players} self={self} resolve={resolve} />
+      <QuitDialog
+        open={resetOpen}
+        onOpenChange={setConfirmReset}
+        title={t("detective.coop.resetConfirm.title")}
+        description={t("detective.coop.resetConfirm.body")}
+        confirmLabel={t("detective.coop.resetConfirm.confirm")}
+        cancelLabel={t("detective.coop.resetConfirm.cancel")}
+        onConfirm={() => send({ type: "reset" })}
+      />
     </>
   );
 }

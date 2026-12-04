@@ -37,6 +37,11 @@ export interface ArcadeRoomState {
   version: number;
   /** Đã gửi một lệnh, đang chờ server áp dụng (hết khi `version` đổi, có lỗi, hoặc quá lâu). */
   pending: boolean;
+  /**
+   * Độ lệch giờ: giờ server ≈ `Date.now() + clockOffset` (đo bằng ping/pong lúc vào phòng, nối lại,
+   * hiện lại tab). Đồng hồ chơi chung tính từ giờ server mở ván nên phải cộng vào.
+   */
+  clockOffset: number;
 }
 
 const INITIAL: ArcadeRoomState = {
@@ -50,13 +55,15 @@ const INITIAL: ArcadeRoomState = {
   game: null,
   version: 0,
   pending: false,
+  clockOffset: 0,
 };
 
 export const useArcadeRoom = create<ArcadeRoomState>(() => ({ ...INITIAL }));
 
 /** Về trạng thái không ở phòng nào. */
 export function resetArcadeRoom() {
-  useArcadeRoom.setState({ ...INITIAL });
+  // Lệch giờ là của máy này, không của phòng: giữ lại cho phòng sau (đo lại khi vào).
+  useArcadeRoom.setState({ ...INITIAL, clockOffset: useArcadeRoom.getState().clockOffset });
 }
 
 /** Mình là chủ phòng (đổi vụ, mở ván mới). */
