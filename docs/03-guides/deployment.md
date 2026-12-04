@@ -51,7 +51,7 @@ Vì server được đóng gói Docker (`apps/server/Dockerfile`), chuyển gi�
    - Root directory: để trống (thư mục gốc repo). Framework preset: None.
    - Biến môi trường (Production): `VITE_SERVER_URL=https://<tên>.onrender.com` (địa chỉ Render, không có `/` cuối), `NODE_VERSION=22`, `PNPM_VERSION=10.34.6` (khớp `packageManager`; ảnh build v3 mặc định pnpm 10.11), và (nếu dùng tài khoản) `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (khoá publishable, công khai được). Biến `VITE_*` gắn vào lúc build: đổi biến thì phải deploy lại.
 4. `apps/web/public/_redirects` (`/* /index.html 200`) trả app cho mọi đường dẫn: link mời `/r/ABCD` và các màn có URL riêng (`/practice/<game>`, `/gacha`, `/admin/<mục>`…) mở đúng khi F5 hoặc gửi link.
-5. Mỗi lần push `main`, Pages tự build và deploy web (không ngắt phòng đang chơi vì phòng nằm trên game server).
+5. Mỗi lần push `main`, Pages tự build và deploy web (không ngắt phòng đang chơi vì phòng nằm trên game server). **Cạm bẫy:** đẩy cùng một commit lên `dev` và `main` trong một lệnh `git push` thì Pages có lúc chỉ build nhánh `dev` (bản xem trước `dev.<dự án>.pages.dev`), production không build — check "Cloudflare Pages" trên commit chỉ ghi Branch Preview URL của `dev`. Nên đẩy `main` trước, đợi production đổi bản (tên `assets/index-*.js` hoặc chunk của trang vừa sửa), rồi mới đẩy `dev`. Đã gặp 2026-12-04.
 
 ## Deploy game server lên Fly.io
 
