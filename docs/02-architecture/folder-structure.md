@@ -116,6 +116,10 @@ brain-rizz/
 │  │                           sửa tay), generate.ts (chọn đề theo seed + biến đổi giữ lời giải, O(1)), logic.ts (candidatesOf,
 │  │                           cageOf, nextHintCell, isSolved), state.ts (reducer thuần dùng chung chơi một mình / chơi chung),
 │  │                           coop.ts (mô-đun chơi chung, 1–4 người) + 6 file test (kho đề, 10.000 seed mỗi chế độ)
+│  ├─ jigsaw/                  Ghép Tranh (CR-031, ADR 0022): types.ts (8 tranh, độ khó 0–3, lưới, đơn vị bàn), layout.ts
+│  │                           (khung bàn, chỗ đúng, rải mảnh theo seed, xoay vector), cut.ts (cắt tai mảnh theo seed, đường
+│  │                           viền), state.ts (reducer thuần drop / rotate / reset, nhóm + khoá, mang bàn sang phòng),
+│  │                           coop.ts (mô-đun chơi chung 1–4 người, mã `focus` nhóm đang cầm) + 3 file test
 │  ├─ coop/                    ★ KHUNG PHÒNG CHƠI CHUNG (CR-029, ADR 0020) dùng cho mọi game Arcade: types.ts (CoopGameModule:
 │  │                           paramsSchema/actionSchema/create/apply/result, thuần + tất định), protocol.ts (zod tin client
 │  │                           ↔ server, ARCADE_ROOM_NAME, mã lỗi vào phòng, giới hạn con trỏ, ARCADE_RECONNECT_WINDOW_S)
@@ -342,7 +346,7 @@ brain-rizz/
 │  │  │  │                     ngôn ngữ; Toaster), time.ts (định dạng đồng hồ), server-warmup.ts (ADR 0021: gọi
 │  │  │  │                     `/healthz` đánh thức game server lúc rảnh, ≤ 1 lần/5 phút/tab; preconnect) + test
 │  │  │  ├─ hub/               Trang `/arcade/`: main.tsx, HubPage (thẻ game từ manifest, tiến độ trên máy),
-│  │  │  │                     ComingSoonCard (thẻ game sắp có), posters/{ChalkDetectivePoster, SudokuPoster}.tsx (poster SVG)
+│  │  │  │                     ComingSoonCard (thẻ game sắp có), posters/{ChalkDetectivePoster, SudokuPoster, JigsawPoster}.tsx (poster SVG)
 │  │  │  ├─ coop/              ★ PHÒNG CHƠI CHUNG ARCADE (CR-029, ADR 0020), dùng chung mọi game; feature khác import qua
 │  │  │  │                     index.ts. room-store.ts (zustand: trạng thái kết nối, người chơi, ván đã parse, đang chờ;
 │  │  │  │                     tín hiệu event/error/lost; clockOffset = lệch giờ máy ↔ server; ArcadeJoinError),
@@ -381,7 +385,7 @@ brain-rizz/
 │  │  │                       nghi phạm kiểu polaroid), CaseNote (lời dẫn), StatusMark, PieceToken, GameControls, EndPanels,
 │  │  │                       HowToDialog, CaseSelect (nhóm + chip lọc độ khó, khe `aside`), RoomPanels (ô nhập mã phòng,
 │  │  │                       khung "đang ở phòng"), AccountStats (chơi từ ngày, số vụ đã phá, phá cùng bạn), TierBadge}
-│  │  │     └─ sudoku/       Sudoku `/arcade/sudoku/` (CR-030, ADR 0021): main.tsx, SudokuPage (màn chọn ⇄ chơi; một mình
+│  │  │     ├─ sudoku/       Sudoku `/arcade/sudoku/` (CR-030, ADR 0021): main.tsx, SudokuPage (màn chọn ⇄ chơi; một mình
 │  │  │                       hoặc phòng chung; mỗi tổ hợp chế độ × độ khó một ván dở, hỏi lại trước khi đè; link mời,
 │  │  │                       bảng xem trước lúc đang nối / lỗi / mất phòng), SoloGame (reducer + đồng hồ + lưu), CoopGame
 │  │  │                       (state từ server, ghi chú riêng máy, tin `focus`, con trỏ mặt `board` / `pad`),
@@ -394,6 +398,25 @@ brain-rizz/
 │  │  │                       thắng), components/{Board (81 ô + svg lưới + svg lồng), Controls (phím số, công cụ, đồng hồ,
 │  │  │                       dải đang nối), PlayFrame (khung màn chơi, dòng trạng thái, khung thống kê), Panels (thẻ thắng,
 │  │  │                       thẻ lỗi, thẻ người chơi), SelectScreen (ván đang dở, chế độ, độ khó, mã phòng, thống kê),
+│  │  │                       RoomBanner, HowToDialog}
+│  │  │     └─ jigsaw/       Ghép Tranh `/arcade/jigsaw/` (CR-031, ADR 0022): main.tsx, JigsawPage (màn chọn ⇄ chơi; một
+│  │  │                       mình hoặc phòng chung; ván dở theo tranh × số mảnh, hỏi lại trước khi đè; bàn xem trước lúc
+│  │  │                       đang nối / lỗi / mất phòng), SoloGame (applyJigsaw + đồng hồ + lưu), CoopGame (state từ server,
+│  │  │                       vẽ trước lần thả, nhóm bạn đang cầm bám con trỏ, tin `focus`), table-view.ts (bàn DOM + mỗi
+│  │  │                       mảnh một canvas 2D: kéo, chụm, lướt, phím tắt — không WebGL), piece-art.ts (vẽ mảnh từ tranh,
+│  │  │                       mép bìa sáng dày theo mức phóng) + test tương phản theo token, pictures.ts + pictures/<id>.ts (8 tranh SVG, mỗi
+│  │  │                       tranh một chunk tải lười), use-jigsaw-art.ts, use-picture-url.ts (ảnh đúng tranh, tải lười
+│  │  │                       theo khung cuộn) + test, viewport.ts (phóng / lướt / khung nhìn đầu / vừa màn / đổi cỡ
+│  │  │                       khung theo 3 chế độ / phần không bị thanh công cụ che / chip mép) + test, geometry.ts
+│  │  │                       (chạm theo viền, tư thế nhóm, thứ tự Tab) + test, peer-holds.ts (vết bạn cầm, bỏ focus lạ)
+│  │  │                       + test, play-state.ts (tham số phòng, vẽ trước, đếm mảnh mỗi người, phản hồi) + test,
+│  │  │                       cursor-surfaces.ts (mặt `table` theo mảnh) + test, storage.ts (kỷ lục + ván dở
+│  │  │                       `brain-rizz:arcade:jigsaw`, bàn chơi chung trong sessionStorage; nhẹ để hub đọc) + test,
+│  │  │                       test-fixtures.ts (ván mẫu cho test), use-coop-signals.ts, use-account-stats.ts,
+│  │  │                       use-level-text.ts, stopwatch.ts, sound.ts, jigsaw.css (`jg-*`, `fx-jigsaw-*`), manifest.ts
+│  │  │                       + test, art.tsx (banner, hình luật, khung thắng), components/{Table, PlayScreen (khung màn
+│  │  │                       chơi chung cho một mình / chơi chung), Hud (đếm mảnh, đồng hồ, phóng, chip mép, tranh mẫu,
+│  │  │                       người trên bàn), Toolbar (điện thoại / máy tính), Panels (thắng, lỗi), SelectScreen,
 │  │  │                       RoomBanner, HowToDialog}
 │  │  ├─ components/
 │  │  │  ├─ ui/                Component shadcn đã chỉnh kiểu nhãn dán (button, input, card, toggle-group, tabs, alert-dialog, dialog,

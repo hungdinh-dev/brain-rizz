@@ -62,3 +62,6 @@ phòng `arcade` ([ADR 0020](0020-arcade-coop-rooms.md)), và yêu cầu **tạo 
   gzip) thì tách kho theo độ khó và tải lười.
 - Xem lại nếu cần chế độ "đề trong ngày" chung cho mọi người (khi đó seed = ngày) hoặc chuyển khỏi
   Render Free (khi đó bỏ bước khởi động sớm).
+- (Bổ sung 2026-12-04, QA CR-031) Tiến độ mang sang phòng có **sàn thời gian**: `elapsedMs` hiệu lực ≥
+  `SUDOKU_CARRY_MS_PER_CELL` (1 s) × số ô điền đúng mang sang; `timeMs` kẹp 24 giờ. Chỉ chặn lối tắt ghi
+  thống kê ảo qua phòng — thống kê chơi một mình vẫn do máy khách gửi qua RPC, chưa phải chống gian lận đầy đủ.

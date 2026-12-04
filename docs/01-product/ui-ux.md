@@ -3,8 +3,8 @@
 | | |
 | --- | --- |
 | Giai đoạn SDLC | Thiết kế — phần giao diện và trải nghiệm |
-| Phiên bản tài liệu | 1.14 · 2026-12-04 — Sudoku Arcade: bộ hình, màn chọn, màn chơi, đặc tả ô (mục 6.14, [CR-030](../00-tracking/change-requests.md#cr-030)); 1.13 · 2026-11-21 — thanh tải + khung xương (mục 6.13, [CR-025](../00-tracking/change-requests.md#cr-025)), Tủ đồ gộp vào Hồ sơ (mục 6.12, [CR-026](../00-tracking/change-requests.md#cr-026)), hướng dẫn động đủ 30 game (mục 6.11); 1.12: phòng chờ máy tính 4 × 3, màn lớn thẻ to (mục 6.8); 1.11: phòng chờ luôn hiện đủ 12 ô; 1.10: máy quay phụ kiện, tủ đồ, thú khoá, 24 phụ kiện theo [CR-023](../00-tracking/change-requests.md#cr-023), [CR-024](../00-tracking/change-requests.md#cr-024) |
-| Bản mẫu (canvas) | **[Brain Rizz — Màn chờ & Menu](https://claude.ai/artifact/GJZbipfsLC2TNo7TPws7CZ)** (7 trang: Màn chờ & luồng trận · Minigame · Một mình & tài khoản · Quản trị · Yêu thích & hướng dẫn động · Nhân vật · Phấn & phụ kiện); **[Brain Rizz — Arcade](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z)** (trang Sudoku) |
+| Phiên bản tài liệu | 1.15 · 2026-12-04 — Ghép Tranh Arcade: bộ hình, màn chọn, màn chơi, đặc tả mảnh + cử chỉ (mục 6.15, [CR-031](../00-tracking/change-requests.md#cr-031)); 1.14 · 2026-12-04 — Sudoku Arcade: bộ hình, màn chọn, màn chơi, đặc tả ô (mục 6.14, [CR-030](../00-tracking/change-requests.md#cr-030)); 1.13 · 2026-11-21 — thanh tải + khung xương (mục 6.13, [CR-025](../00-tracking/change-requests.md#cr-025)), Tủ đồ gộp vào Hồ sơ (mục 6.12, [CR-026](../00-tracking/change-requests.md#cr-026)), hướng dẫn động đủ 30 game (mục 6.11); 1.12: phòng chờ máy tính 4 × 3, màn lớn thẻ to (mục 6.8); 1.11: phòng chờ luôn hiện đủ 12 ô; 1.10: máy quay phụ kiện, tủ đồ, thú khoá, 24 phụ kiện theo [CR-023](../00-tracking/change-requests.md#cr-023), [CR-024](../00-tracking/change-requests.md#cr-024) |
+| Bản mẫu (canvas) | **[Brain Rizz — Màn chờ & Menu](https://claude.ai/artifact/GJZbipfsLC2TNo7TPws7CZ)** (7 trang: Màn chờ & luồng trận · Minigame · Một mình & tài khoản · Quản trị · Yêu thích & hướng dẫn động · Nhân vật · Phấn & phụ kiện); **[Brain Rizz — Arcade](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z)** (trang Sudoku · Ghép Tranh) |
 | Liên quan | [Thiết kế game](game-design.md), [ADR 0006 — shadcn & token](../02-architecture/decisions/0006-ui-shadcn-and-theme-tokens.md), [ADR 0009 — bảng phấn & nhân vật](../02-architecture/decisions/0009-chalkboard-style-and-characters.md) |
 | Cập nhật khi | Thêm màn hình, đổi luồng, thêm artboard vào canvas, đổi token màu/font |
 
@@ -100,6 +100,7 @@ flowchart TD
 | — | Thẻ Máy quay + chip số dư + quà mỗi ngày ở menu; "+N phấn" ở kết quả trận / Kiểm tra não / luyện tập; thú khoá ở hồ sơ, phòng chờ | `features/home/`, `features/results/`, `features/brain-test/`, `features/practice/`, `features/lobby/` | ✅ Khu 32 | ❌ | S2, S3, S4, S6, S7, S12, S13 |
 | — | 24 phụ kiện SVG, `AccessoryIcon`, `Character accessories`, `RarityBadge`, `ChalkChip` / `ChalkIcon` | `components/characters/accessories.tsx`, `components/common/` | ✅ Khu 33 (đặc tả + thành phần `Wearer`, `AccItem`) | ✅ | Token `rarity-*` |
 | — | Arcade · Sudoku `/arcade/sudoku/` (màn chọn chế độ + độ khó, màn chơi 9×9, chơi chung tối đa 4) | `apps/web/src/arcade/games/sudoku/` (bộ hình `art.tsx`), poster `apps/web/src/arcade/hub/posters/SudokuPoster.tsx` | ✅ Canvas Arcade, trang Sudoku (CR-030) | ✅ (2026-12-04, đang QA) | Trạng thái: bình thường, đang tải thống kê, đang tạo phòng, mã sai, đang nối phòng, lỗi, thắng ([mục 6.14](#614-sudoku-arcade-cr-030)) |
+| — | Arcade · Ghép Tranh `/arcade/jigsaw/` (chọn tranh + số mảnh, bàn ghép lướt / phóng, Chuyên gia xoay mảnh, chơi chung tối đa 4) | `apps/web/src/arcade/games/jigsaw/` (bộ hình `art.tsx`), poster `apps/web/src/arcade/hub/posters/JigsawPoster.tsx` | ✅ Canvas Arcade, trang Ghép Tranh (CR-031) | ❌ (bộ hình + poster đã có code) | Trạng thái: bình thường, ảnh thu nhỏ đang tải, đang tạo phòng, mã sai, đang tải tranh vào bàn, đang nối phòng, lỗi, thắng, lần đầu ([mục 6.15](#615-ghép-tranh-arcade-cr-031)) |
 
 Thứ tự thiết kế tiếp theo (đề xuất): vẽ bù lên canvas những phần code làm trước ngày 2026-11-21 — trang Hồ sơ gộp (2 tab, điện thoại + máy tính, sáng/tối), thanh tải + khung xương (mục 6.13), khung tĩnh của 25 kịch bản hướng dẫn động; 5 minigame của giai đoạn 2 khi tới lúc.
 
@@ -227,6 +228,17 @@ Khu Arcade là luồng riêng (`/arcade/`) nên có canvas riêng: [Brain Rizz �
 | B · Màn chơi | [B1 Killer cùng bạn · Điện thoại](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#artboard-SudokuGame) (bấm thử chọn ô, điền, ghi chú, xoá, hoàn tác, gợi ý) / B2 Killer cùng bạn · Máy tính / B3 Cổ điển một mình · Tối · đang ghi chú / B4 Cổ điển cùng bạn · Máy tính · Tối | 390×844 / 1280×800 |
 | C · Trạng thái | C1 Đang nối phòng / C2 Không vào được phòng · Tối / C3 Cả nhóm giải xong / C4 Giải xong, kỷ lục mới · Máy tính · Tối | 390×844 / 1280×800 |
 | D · Bộ hình, đặc tả | [D1 Bộ hình](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#artboard-Main) (poster trên thẻ hub sáng/tối, banner, hộp Cách chơi + 7 hình luật, 2 thẻ thắng) / [D2 Đặc tả ô](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#artboard-CellSpec) (9 trạng thái ô sáng/tối, lồng Killer phóng to, phím số, kích thước) | 1280×1700 / 1280×1600 |
+
+### Canvas "Brain Rizz — Arcade" · trang Ghép Tranh (14 artboard, [CR-031](../00-tracking/change-requests.md#cr-031))
+
+Cùng canvas Arcade, trang thứ hai: [Ghép Tranh](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#page-jigsaw). Hai artboard gốc co theo Tweaks (`JigsawSelect`: `device`, `dark`, `resume`, `signedIn`, `state` normal / loading / creating / joinError, `scrolled`; `JigsawGame`: `device`, `dark`, `level` easy / medium / hard / expert, `coop`, `state` normal / connecting / error / won, `ghost`, `edges`, `reference`, `hint`), các artboard còn lại nhúng chúng với props khác. B1 kéo thả được thật (hít khi lệch ≤ 30 đơn vị, dính nhóm, chạm để xoay ở Chuyên gia, lướt bàn, nút zoom, công tắc). Bộ hình là SVG xuất thẳng từ `art.tsx` và `JigsawPoster.tsx`; tranh trong lưới chọn là tranh tạm có màu.
+
+| Khu | Artboard | Kích thước |
+| --- | --- | --- |
+| A · Màn chọn | [A1 Điện thoại](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#artboard-JigsawSelect) (chọn tranh, số mảnh, nhập mã; thanh dưới dính đáy, cuộn được) / A2 Máy tính / A3 Tối, ảnh tranh đang tải / A4 lần đầu (khách) + mã phòng sai, đã cuộn | 390×844 / 1280×800 |
+| B · Màn chơi | [B1 Khó 70 mảnh một mình · Điện thoại](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#artboard-JigsawGame) (bấm thử) / B2 Chuyên gia 108 cùng bạn · Máy tính, tranh mẫu mở / B3 Cùng bạn · Tối (Lan đang kéo nhóm) / B4 Chuyên gia · Điện thoại (mảnh xoay, tranh mẫu mở) | 375×812 / 1280×800 |
+| C · Trạng thái | C1 Đang nối phòng / C2 Không vào được phòng · Tối / C3 Cả nhóm ghép xong / C4 Ghép xong, kỷ lục mới · Máy tính · Tối | 375×812 / 1280×800 |
+| D · Bộ hình, đặc tả | [D1 Bộ hình](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#artboard-JigsawArt) (poster trên thẻ hub sáng/tối, banner, hộp Cách chơi + 4 hình luật, khung thắng, icon) / [D2 Đặc tả](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#artboard-JigsawPieceSpec) (10 trạng thái mảnh sáng/tối, bảng viền + bóng, cỡ mảnh và vùng chạm, cử chỉ chạm / chuột / phím, thanh công cụ) | 1280×2000 / 1280×2200 |
 
 Quy ước: mỗi màn hình mới có **cả bản điện thoại và bản máy tính**; thêm vào canvas thành một khu mới đánh số tiếp; xong thì cập nhật bảng ở mục 3 và mục này. Việc thiết kế giao cho agent `ui-designer` ([Đội AI agent](../03-guides/ai-agents.md)).
 
@@ -1151,6 +1163,116 @@ Bản mẫu: [canvas Arcade, trang Sudoku](https://claude.ai/artifact/9ADjyLTjEp
 | `sudoku.error.title`, `.kept`, `.retry`, `.solo` | Không vào được phòng {{code}} · Bảng và các số bạn đã điền vẫn còn trên máy này. · Thử lại · Chơi một mình |
 | `sudoku.win.solo`, `.team`, `.newRecord`, `.time`, `.mistakes`, `.hints`, `.oldRecord`, `.cells`, `.again`, `.select` | Giải xong! · Cả nhóm giải xong! · Kỷ lục mới · thời gian · lỗi · gợi ý · kỷ lục cũ {{time}} · {{count}} ô · Ván mới · Màn chọn |
 
+### 6.15 Ghép Tranh Arcade (CR-031)
+
+Bản mẫu: [canvas Arcade, trang Ghép Tranh](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#page-jigsaw) (mục 4). Phong cách "khay ghép trên bảng con": mặt bảng mực trong khung gỗ, chỗ trống hiện tranh mờ, mảnh là nhãn dán viền mực có bóng, nhóm bạn cùng phòng đang kéo mang màu ghế. Luật, toạ độ bàn, độ khó, API theo [Ghép Tranh — thiết kế game](arcade-jigsaw.md#ghi-chú-cho-fe); mảnh vẽ bằng DOM + canvas 2D, không WebGL ([ADR 0022](../02-architecture/decisions/0022-jigsaw-pieces-drag-sync.md)). Tranh trên canvas là tranh tạm (trừ cảnh "Não Rizz đi picnic" của bộ hình); tranh thật nằm ở `apps/web/src/arcade/games/jigsaw/pictures/`.
+
+**Bộ hình (đã có code, thuần hiển thị, `aria-hidden`, không chữ cứng)**
+
+| Thành phần | File | Dùng ở đâu |
+| --- | --- | --- |
+| `JigsawPoster` | `arcade/hub/posters/JigsawPoster.tsx` | Poster thẻ hub, khung 4:3 giãn đầy khung cha, nền `bg-memorize` chấm phấn. Manifest đề xuất `tone: "pink"` (ấm, khác Phá Án sky và Sudoku grape), icon `PuzzleIcon`. Hover/focus thẻ (`group`): mảnh nhà mà bạn (pink) đang nhấc lướt về chỗ 900 ms `ease-glide` rồi hít (viền màu ghế + bóng mờ đi, viền phấn loé + lấp lánh), mảnh góc ngoài khay xoay về thẳng, Não Rizz nhún. Mọi thay đổi khi hover là `motion-safe:` |
+| `JigsawBanner` `children`, `className` | `arcade/games/jigsaw/art.tsx` | Đầu màn chọn. `children` = h1 + mô tả (chữ ink sẵn, 8,9:1 trên pink). Cao 136 / 176 (sm) / 208 (lg); khay ghép dở 250×200 luôn hiện (mảnh rời xoay −14°, mảnh góc xoay 90°, mảnh đang nhấc có viền + con trỏ sky), Não Rizz từ sm, dải mảnh phấn bay từ lg; viền + bóng token `sticker` |
+| `JigsawRuleArt` `rule` = `drag` \| `snap` \| `group` \| `rotate`, `className` | như trên | Ô giấy 116×116, đặt 72–128 px; hộp Cách chơi dùng 72 px. `rotate` chỉ hiện ở Chuyên gia, hoặc luôn hiện kèm nhãn "Chuyên gia" |
+| `JigsawWinFrame` `children`, `cursors?`, `className` | như trên | Màn thắng: bọc tranh hoàn chỉnh (children nằm trong khung 4:3 `overflow-hidden`); khung gỗ identify + vân gỗ (`fx-win-pop`), huy hiệu mảnh ghép rơi xuống góc trên trái (`fx-crown-drop`), Não Rizz `char-win` góc dưới phải, giấy màu phía sau; `cursors` = màu ghế (tối đa 4) |
+| `EdgePiecesIcon`, `GhostPictureIcon` `className`, `strokeWidth` | như trên | Icon 24×24 kiểu lucide, nét `currentColor`, cho nút Chỉ viền và Tranh mờ |
+| `ArtPiece`, `artPiece`, `artPiecePath`, `JigsawScene`, `ART_SCENE` | như trên | Hàm cắt mảnh và cảnh minh hoạ riêng của bộ hình (không dùng logic `@brain-rizz/arcade`), dùng lại cho poster |
+
+**Màn chọn** (`/arcade/jigsaw/`, ArcadeShell không `fill`)
+
+- Thứ tự điện thoại: thanh trên → banner → thẻ **Ván đang dở** (chỉ khi có bản lưu) → **Số mảnh** (lưới 2 × 2) → **Chọn tranh** (lưới 2 cột, 8 thẻ) → ô **Có mã phòng?** → dòng mời đăng nhập (khách). Số mảnh đặt trên lưới tranh để không bị cuộn mất.
+- **Thanh dưới dính đáy** (chỉ điện thoại; mẫu mới so với Sudoku vì lưới 8 tranh dài hơn một màn hình): nền màu bảng, mép trên mờ dần 26 px; dòng tóm tắt (ảnh nhỏ 34 × 26 + "Não Rizz đi picnic · Khó · 70 mảnh" + kỷ lục) rồi **Chơi** (56, sun, rộng hơn) và **Chơi cùng bạn** (outline) cạnh nhau. Nội dung cuộn phía sau, chừa 150 px cuối trang. Máy tính: trái = banner + lưới tranh 4 × 2; phải 372 px = ván dở, số mảnh 2 × 2, dòng tóm tắt, Chơi, Chơi cùng bạn (chip "tối đa 4"), mã phòng.
+- Thẻ số mảnh (56 / 58 px, `aria-pressed`): lưới mini cột × hàng, "70 mảnh" (display 18), dòng "Khó · 10×7"; Chuyên gia thêm biểu tượng xoay. Chưa chọn = nút phấn; đang chọn = nhãn sun viền `sticker` + huy hiệu ✓ (như 6.14).
+- Thẻ tranh: `role="radio"` trong `radiogroup` "Tranh"; ảnh 4:3 viền ink 2,5 px bo 12; tên (display 16, một dòng, cắt "…"); dòng "Kỷ lục 18:42" theo **số mảnh đang chọn** hoặc "Chưa ghép"; nhãn mint "✓ Đã ghép" dán góc dưới trái ảnh. Chạm cả thẻ (≥ 170 px). Đang chọn = nhãn sun + ✓.
+- Ảnh tải lười: khung xương 4:3 (`chalk` 16 %) + biểu tượng mảnh ghép mờ, **tên tranh hiện ngay** (tên ở i18n, không chờ ảnh), dòng kỷ lục thành thanh khung xương. Ảnh lỗi: giữ khung xương, vẫn chọn và chơi được (màn chơi tự tải lại). Đề xuất có ảnh thu nhỏ nhẹ riêng cho màn này thay vì tải đủ 8 tranh.
+- Ván dở: thẻ giấy 80 px, ảnh thu nhỏ có khung gỗ, chỗ chưa ghép phủ mực 88 %; "Não Rizz đi picnic · Khó", "12:34 · 28/70 mảnh", Tiếp tục (Button secondary). Mỗi cặp tranh × số mảnh một bản lưu; thẻ hiện bản mới nhất.
+- Chơi cùng bạn: đang tạo phòng → vòng quay + "Đang tạo…", `aria-busy`, khoá nút. Mã phòng sai: như 6.14.
+
+**Màn chơi** (ArcadeShell `fill`; bàn chiếm hết phần còn lại)
+
+- Điện thoại (canvas 375 × 812): thanh shell → hàng đầu game 44: ←, dòng nhỏ "Khó · 70 mảnh" + h1 tên tranh, chip phòng (chơi chung, chỉ avatar), nút Cách chơi → **bàn** (tràn hết bề ngang trong khung gỗ) → **hàng công cụ** 60 px sát đáy. Viên nổi trên bàn: đếm "28/70 mảnh" + vạch tiến độ (trên trái), đồng hồ đếm lên (trên phải), cột zoom + − ⤢ 44 px (dưới phải), chip mảnh ngoài khung ở mép trái / phải / dưới ("‹ 15 mảnh", nét đứt phấn, chạm để lướt 70 % khung). Tranh mẫu mở thành thẻ giấy nổi 180 px ở trên phải, có nút đóng.
+- Máy tính: hàng đầu game có thêm "45/108 mảnh" + vạch 120 px, chip phòng có mã, đồng hồ. Trên bàn: danh sách người trong phòng + số mảnh mỗi người đã ghép (trên trái), thẻ Tranh mẫu 300 px (trên phải), **thanh nổi** giữa đáy (nhãn dán giấy, bóng `sticker`).
+- Hàng công cụ điện thoại: Tranh mờ · Tranh mẫu · Chỉ viền (+ Xoay ở Chuyên gia, mờ 45 % và khoá tới khi có mảnh đang chọn); nút phấn icon 22 + nhãn 12, chia đều. Bật = nhãn sun viền `sticker` + chữ "Bật" + `aria-pressed` (không chỉ đổi màu). Thanh nổi máy tính: 3 công tắc có gợi ý phím (G / P / E) │ − 48 % + Vừa màn │ Xoay R (Chuyên gia) │ Rải lại. Trên điện thoại, **Rải lại** nằm trong hộp Cách chơi (thao tác hiếm, mất tiến độ). Rải lại luôn hỏi xác nhận (AlertDialog); chơi chung **ai trong phòng cũng rải lại được** (như Sudoku / Phá Án, [đặc tả](arcade-jigsaw.md)), hộp xác nhận nói rõ rải cho cả phòng và không có Hoàn tác, cả phòng nhận toast "{{tên}} đã rải lại bàn."
+- Khung nhìn ban đầu: điện thoại (bố cục dưới 1024 px) = min(max(vừa bề ngang bảng, 36 px / mảnh; Chuyên gia 40 px), mức để theo chiều dọc thấy trọn bảng + khe + hàng mảnh rời đầu tiên **kể cả tai mảnh**), bảng sát trên (chừa 52 px cho viên đếm). Điện thoại thường (375 × 560 trở lên) vẫn ra mức vừa bề ngang / mức sàn như cũ; khung hẹp mà thấp (vd. bàn 750 × 560, 900 × 500) thì thu nhỏ hơn để hàng đầu vẫn hiện, và nếu mâu thuẫn với mức sàn 36 / 40 px thì **ưu tiên thấy hàng đầu**. Mảnh ở hai bên ngoài khung thì báo bằng chip mép. Máy tính: vừa bề ngang cả dải rải và chiều cao bảng + hàng mảnh rời đầu tiên (kể cả tai mảnh), tính trên phần **phía trên thanh công cụ nổi** (dải đáy 74 px bị thanh che), tối đa 100 %; nếu thu thêm không quá 30 % mà thấy hết mọi mảnh thì thu luôn (Dễ ở 1280×800 mở ra thấy đủ 12 mảnh). Chip mép phía dưới đếm cả mảnh khuất dưới thanh công cụ. Nút ⤢ **Vừa màn**: cả khung bàn (bảng + mọi chỗ rải) vừa phần còn thấy, trên máy tính là phần phía trên thanh công cụ nổi nên không mảnh nào khuất dưới thanh, không còn chip mép. Chỉ Vừa màn (và khung nhìn ban đầu ở khung rất thấp) mới xuống dưới 36 px; chụm hai ngón dừng ở 36 px. Zoom 12 %–200 %, mỗi lần bấm ×1,25.
+- Đổi cỡ khung (kéo cửa sổ, xoay máy, điện thoại ⇄ máy tính) theo **chế độ** của khung nhìn, gom lại xử lý một lần mỗi khung hình: **mở đầu** (chưa đụng tới khung nhìn): một chiều lệch **≥ 48 px** so với lúc tính khung nhìn ban đầu, hoặc đổi bố cục điện thoại ⇄ máy tính, thì tính lại khung nhìn ban đầu cho cỡ mới; lệch ít hơn (thanh địa chỉ hiện / ẩn, thanh cuộn) thì giữ như tự chỉnh. **Vừa màn** (sau nút Vừa màn): vừa màn lại cho cỡ mới. **Tự chỉnh** (đã lướt, phóng, bấm chip mép, focus phím kéo bàn theo): giữ mức phóng và giữ điểm bàn đang ở giữa phần còn thấy vẫn nằm giữa. Sau đó luôn kẹp để bàn không trôi hẳn ra ngoài khung.
+- Bàn: nền chấm phấn 18 px trên màu bảng. Bảng = mặt ink (tối: `#15122b`) + khung gỗ identify viền ink 3 px bo 10 + bóng 0 4 0. Tranh mờ 22 % (tối 18 %), mặc định bật ở Dễ / Vừa, tắt ở Khó / Chuyên gia, nhớ theo máy.
+
+**Trạng thái mảnh** (artboard D2; số đo là px màn hình, vẽ trong lớp đã phóng thì chia cho z)
+
+| Trạng thái | Sáng | Tối | Ghi chú |
+| --- | --- | --- | --- |
+| Rời | Viền ink 80 % 1,2 px nằm trong **mép bìa** paper 70 % lộ phía ngoài (vẽ dưới tranh nên không phủ lên tranh): mép bìa **3,86:1** so với bàn (3,42:1 ở chỗ bụi phấn sáng nhất); bóng cứng 0 2 0 đen 30 % | Viền ink 75 % trong mép bìa paper 42 %: **3,78:1** (bụi phấn 3,46:1); bóng 0 2 0 đen 50 % | Con trỏ `grab`. Chạm theo đường viền mảnh (`isPointInPath`), nới 6 px. Viền ink một mình chỉ 2,03:1 (sáng) / 1,05:1 (tối) nên mép bìa mới là phần đạt WCAG 1.4.11. **Mép rộng theo px màn hình** ở mọi mức phóng: ≥ 1,5 px CSS và ≥ 2 px thiết bị (DPR 1 thì 2 px), nên đặt lệch kiểu gì cũng có ít nhất một điểm ảnh phủ kín màu mép. Số đo kiểm trong `piece-art.test.ts` theo token thật; số đo trên ảnh chụp ở dưới bảng |
+| Rê chuột (máy tính) | Nhích lên 2 px, bóng 0 4 0 | như sáng | 120 ms |
+| Đang chọn | Viền sun 2,6 px | như sáng | Mảnh vừa chạm hoặc Tab tới; đích của nút Xoay / phím R |
+| Đang kéo (mình) | Phóng 1,05, bóng mềm 0 9 10 đen 35 %, lên lớp trên cùng | Bóng đen 55 % | Con trỏ `grabbing`; điện thoại nổi lệch lên 8 px để ngón không che |
+| Bạn đang kéo | Bám con trỏ `"table"` của bạn; viền ngoài 3 px màu ghế, thẻ tên màu ghế, khoá tròn màu ghế ở góc nhóm; mờ 72 %; bóng nổi | như sáng | Máy mình không nhấc được: chạm → rung ±2 px + toast "Lan đang cầm nhóm này" |
+| Nhóm | Đường nối trong nhóm ink 40 %, một bóng chung | như sáng | Kéo một mảnh là kéo cả nhóm |
+| Vừa hít | Viền paper 3,5 px + lấp lánh, 300 ms; tiếng "cạch" (vào bảng) / "tách" (dính nhóm) | như sáng | Sau đó thành Đã khoá (nếu vào bảng) |
+| Đã khoá | Không bóng, đường nối 14 %, lớp dưới cùng | như sáng | Không nhận chạm, không Tab |
+| Focus phím | Viền đôi: nét đứt 3 px `ring` `#4d9de0` trên lót liền 6 px `chalk`: lót **5,73:1** so với bàn (4,90:1 chỗ bụi phấn); `ring` một mình chỉ 2,19:1 | Nét đứt `ring` `#8ec5ff` **8,56:1** so với bàn, lót `sticker` 6 px (10,62:1 giữa hai nét) | Cho nhóm đang focus. Focus cả bàn: viền đôi trong mép, `ring` 3 px ngoài + lót 3 px cùng màu như trên. Màu riêng của mặt bàn, không đổi `--ring` chung |
+| Ẩn (Chỉ viền) | Nhóm không có mảnh viền ẩn hẳn | như sáng | Chip mép và viên đếm vẫn đếm đủ |
+
+- **Mép bìa theo mức phóng:** độ rộng dải mép (đơn vị bàn) chọn theo bậc 1,6 / 2,4 / 3,6 / 5,4 / 8,1 / 12,2 / 18,3, bậc nhỏ nhất đủ ≥ 1,5 px CSS và ≥ 2 px thiết bị ở mức phóng hiện tại (`rimBand`). Mép vẽ sẵn trong bitmap mảnh: người chơi dừng phóng 150 ms mà bậc đổi thì vẽ lại cả bộ mảnh (108 mảnh không có tác vụ dài > 50 ms); đang kéo mảnh, lướt, chụm hay bàn đang tự lướt thì chờ xong mới vẽ. Mép rộng quá lề sẵn (thu nhỏ nhiều) thì canvas mảnh nới thêm lề và bớt độ phân giải để tổng điểm ảnh vẫn trong ngân sách.
+- **Đo trên ảnh chụp thật** (Chrome, 1280×800 và 375×812, mép ngoài mỗi mảnh rời trên nền bàn, 32 tia / mảnh, bỏ chỗ mảnh chồng mảnh). Số là p5 – trung vị so với nền bàn ngay cạnh; thấp nhất trong mọi tia đều ≥ 3,01:1:
+
+| Khung nhìn | DPR 1 sáng | DPR 1 tối | DPR 2 sáng | DPR 2 tối |
+| --- | --- | --- | --- | --- |
+| Dễ, mở đầu máy tính 75 % (mép 2,7 / 1,8 px) | 3,54 – 3,75 | 3,60 – 3,69 | 3,44 – 3,71 | 3,33 – 3,69 |
+| Dễ, Vừa màn máy tính 75 % | 3,55 – 3,75 | 3,55 – 3,69 | 3,54 – 3,71 | 3,28 – 3,69 |
+| Dễ, Vừa màn điện thoại 38 % (mép 2,05 px) | 3,64 – 3,83 | 3,60 – 3,70 | 3,60 – 3,84 | 3,61 – 3,69 |
+| Chuyên gia, mở đầu máy tính 45 % (mép 2,43 / 1,62 px) | 3,55 – 3,83 | 3,61 – 3,73 | 3,55 – 3,83 | 3,60 – 3,73 |
+| Chuyên gia, Vừa màn máy tính 26 % (mép 2,14 px) | 3,59 – 3,73 | 3,60 – 3,69 | 3,55 – 3,73 | 3,60 – 3,69 |
+| Chuyên gia, mở đầu điện thoại 40 % (mép 2,16 px) | 3,59 – 3,75 | 3,58 – 3,70 | 3,59 – 3,76 | 3,60 – 3,73 |
+| Chuyên gia, Vừa màn điện thoại 16 % (mép 2,01 px) | 3,59 – 3,85 | 3,60 – 3,73 | 3,59 – 3,84 | 3,60 – 3,71 |
+
+**Cử chỉ**
+
+- Điện thoại: một ngón trên mảnh, kéo quá 6 px → nhấc cả nhóm; thả gần đúng chỗ (lệch ≤ 30 đơn vị ≈ 1/3 mảnh, đúng chiều) → hít vào bảng / dính mảnh kề. **Chạm nhẹ** (< 250 ms, không kéo): Chuyên gia xoay 90° thuận chiều kim đồng hồ (quay 150 ms), mức khác chỉ chọn + đưa lên trên. **Nhấn giữ** 500 ms không kéo: Chuyên gia xoay ngược. Đang kéo mà chạm ngón thứ hai: xoay thuận tại chỗ. Một ngón trên chỗ trống: lướt bàn; hai ngón: phóng quanh tâm hai ngón (không áp dụng khi đang cầm mảnh); chạm đúp chỗ trống: phóng ×2 (đang lớn nhất thì về Vừa màn). Kéo mảnh vào dải 40 px sát mép bàn: bàn tự lướt (tối đa 600 px/s). Mảnh nhỏ hơn 28 px (sau Vừa màn): chạm = phóng tới 36 px quanh điểm chạm, chưa nhấc. Giữ nút Tranh mẫu: xem nhanh, thả là đóng; chạm = bật / tắt.
+- Máy tính: kéo chuột; bấm không kéo / chuột phải = xoay thuận / ngược (Chuyên gia; chuột phải không mở menu); kéo chỗ trống hoặc Space + kéo = lướt; lăn chuột = lướt dọc (Shift: ngang); Ctrl + lăn hoặc chụm touchpad = phóng quanh con trỏ; R khi đang kéo = xoay.
+
+**Bàn phím và đọc màn hình**
+
+- Bàn là `role="application"` có `aria-label` kèm cách dùng ("Bàn ghép tranh, 70 mảnh. Tab chọn nhóm, Enter nhấc và thả, mũi tên di chuyển, R xoay"). Mỗi nhóm rời là một điểm dừng Tab (roving tabindex theo thứ tự đọc trên → dưới, trái → phải; bỏ qua mảnh đã khoá và nhóm bạn đang cầm); bàn tự lướt để nhóm đang focus nằm trong khung.
+- Tab / Shift + Tab: nhóm kế / trước. Enter / Space: nhấc; bấm lần nữa: thả (hít nếu đủ gần). Mũi tên khi đang nhấc: dời 1/4 mảnh; Shift + mũi tên: 1 mảnh. Esc: huỷ, nhóm về chỗ cũ. R / Shift + R: xoay thuận / ngược (Chuyên gia). + / − / 0: phóng / thu / vừa màn. G / P / E: Tranh mờ / Tranh mẫu / Chỉ viền. Màn chọn máy tính in dòng phím tắt như Sudoku.
+- `aria-live="polite"`: "Đã nhấc nhóm 3 mảnh", "Đã ghép, 46/108", "Dính với 2 mảnh", "Xoay 90°". "Lan đang cầm nhóm này" chỉ đọc qua toast (vùng thông báo tự đọc), bàn không đọc lặp. Nhãn nhóm: "Mảnh viền" / "Mảnh giữa" / "Nhóm 4 mảnh, có mảnh viền". Không đọc vị trí đúng (đó là lời giải). Thẻ tranh mẫu có `aria-label` là tên tranh.
+- Vùng chạm: nút ≥ 44 px; mảnh ≥ 36 px + nới 6 px mỗi phía = 48 px. Ngoại lệ có chủ đích: lúc đang Vừa màn mảnh có thể nhỏ hơn, khi đó chạm = phóng chứ không nhấc.
+
+**Trạng thái màn**
+
+| Trạng thái | Cách hiện |
+| --- | --- |
+| Đang tải tranh | Khung bảng + khung xương mảnh (phấn 12 %) đúng ô rải; chưa có tranh mờ; viên đếm thành vạch tải. Quá 8 s: thẻ lỗi "Không tải được tranh" + Thử lại |
+| Đang nối phòng | Bàn + mảnh vẽ ngay từ seed, chỉ xem, chưa nhấc được; dải sun "Đang nối phòng… Bạn cứ xem bàn trước." ở đầu bàn; chip phòng quay vòng, chỉ avatar mình; đồng hồ "--:--" |
+| Lỗi vào phòng | Thẻ giấy `role="alert"` thay hàng công cụ (máy tính: giữa đáy): biểu tượng mất mạng nền pink, "Không vào được phòng K7PX" + lý do `coop.errors.*`, "Bàn ghép hiện tại vẫn còn trên máy này.", Thử lại (mặc định) + Chơi một mình (outline). Bàn vẫn hiện. Quy tắc rớt mạng / thử lại như Sudoku (6.14) |
+| Thắng | Bàn thay bằng `JigsawWinFrame` (tranh hoàn chỉnh; 340 px điện thoại, 680 px máy tính) + thẻ mint: nhãn "Kỷ lục mới", "Ghép xong!" / "Cả nhóm ghép xong!", tranh · số mảnh. Một mình: thời gian + số lần thả + "Kỷ lục cũ"; chơi chung: vạch số mảnh mỗi người theo màu ghế. Nút Chơi lại (sun) + Tranh khác |
+| Trống / lần đầu | Màn chọn: không Ván dở, mọi tranh "Chưa ghép", dòng mời đăng nhập (khách). Lần đầu vào màn chơi: dải gợi ý nét đứt "Kéo mảnh vào bảng. Chụm hai ngón để phóng to, kéo chỗ trống để xem chỗ khác." trên đáy bàn, tắt sau lần kéo đầu |
+
+**Chuyển động** (đều `motion-safe:`; giảm chuyển động → mảnh vào chỗ ngay, không giấy màu, chỉ mờ dần ≤ 200 ms): nhấc 120 ms `ease-out` (scale + bóng); lúc kéo không có transition (bám ngón 1:1); hít = trượt nốt tới chỗ 140 ms `ease-pop` + viền loé 300 ms; xoay 150 ms; lướt bàn tới chip mép 280 ms `ease-glide`; thẻ thắng trượt lên 240 ms `ease-settle` rồi hiệu ứng của `JigsawWinFrame`.
+
+**Hiển thị nhanh** (nhắc ADR 0022): mảnh là bitmap vẽ sẵn một lần (kèm viền + bóng cứng); khi kéo chỉ đổi `transform` của nhóm; bóng mềm `drop-shadow` chỉ cho nhóm đang kéo, không cho cả 108 mảnh.
+
+**Khoá chữ đề xuất** (`apps/web/src/arcade/i18n/vi.ts` rồi `en.ts`; dùng lại `coop.*`, `shell.*`)
+
+| Khoá | Câu chữ |
+| --- | --- |
+| `games.jigsaw.name` / `.desc` | Ghép Tranh / Kéo mảnh vào bảng, mảnh đúng chỗ tự hít vào. Ghép cùng bạn, thấy bạn đang cầm mảnh nào. |
+| `jigsaw.title` / `.subtitle` | Ghép Tranh / 8 bức tranh, 4 cỡ cắt từ 12 đến 108 mảnh. Ghép một mình hoặc cùng bạn. |
+| `jigsaw.pictures.label`, `.done`, `.loading`, `.<pictureId>` | Chọn tranh · Đã ghép {{count}}/8 · Đang tải tranh… · tên 8 tranh (tạm: Phố đèn lồng, Chợ nổi, Vườn mèo, Não Rizz đi picnic, Rạn san hô, Thành phố đêm, Du hành vũ trụ, Rừng nấm; chốt theo tranh thật) |
+| `jigsaw.size.label`, `.pieces`, `.easy`, `.medium`, `.hard`, `.expert`, `.rotates` | Số mảnh · {{count}} mảnh · Dễ · Vừa · Khó · Chuyên gia · có xoay |
+| `jigsaw.record`, `.unsolved`, `.solvedTag` | Kỷ lục {{time}} · Chưa ghép · Đã ghép |
+| `jigsaw.play`, `.coop.create`, `.coop.creating`, `.summary` | Chơi · Chơi cùng bạn · Đang tạo… · {{picture}} · {{size}} · {{count}} mảnh |
+| `jigsaw.resume.tag`, `.meta`, `.continue` | Ván đang dở · {{time}} · {{placed}}/{{count}} mảnh · Tiếp tục |
+| `jigsaw.tools.ghost`, `.reference`, `.edges`, `.edgesShort`, `.rotate`, `.reset`, `.on`, `.zoomIn`, `.zoomOut`, `.fit`, `.closeReference` | Tranh mờ · Tranh mẫu · Chỉ mảnh viền · Chỉ viền · Xoay · Rải lại · Bật · Phóng to · Thu nhỏ · Vừa màn · Đóng tranh mẫu |
+| `jigsaw.progress`, `.offscreen.left`, `.right`, `.below` | {{placed}}/{{count}} mảnh · Còn {{count}} mảnh bên trái / bên phải / phía dưới, chạm để lướt tới |
+| `jigsaw.reset.title`, `.body`, `.bodyCoop`, `.confirm`, `.cancel` | Rải lại bàn? · Mọi mảnh về chỗ rải ban đầu, đồng hồ vẫn chạy. · Mọi mảnh về chỗ rải ban đầu cho cả phòng, đồng hồ vẫn chạy. Chơi chung không có Hoàn tác. · Rải lại · Chơi tiếp |
+| `jigsaw.table`, `.piece.edge`, `.piece.inner`, `.piece.group`, `.piece.peer` | Bàn ghép tranh, {{count}} mảnh. Tab chọn nhóm, Enter nhấc và thả, mũi tên di chuyển, R xoay · Mảnh viền · Mảnh giữa · Nhóm {{count}} mảnh · {{name}} đang cầm nhóm này |
+| `jigsaw.live.picked`, `.placed`, `.joined`, `.rotated` | Đã nhấc nhóm {{count}} mảnh · Đã ghép, {{placed}}/{{count}} · Dính với {{count}} mảnh · Xoay {{deg}}° |
+| `jigsaw.howTo.title`, `.intro`, `.drag`, `.snap`, `.group`, `.rotate`, `.tips`, `.ok` | Cách chơi Ghép Tranh · Ghép đủ mảnh để hiện lại bức tranh. · Kéo mảnh từ quanh bàn vào bảng. · Thả gần đúng chỗ là mảnh tự hít vào. · Hai mảnh đúng cạnh nhau dính thành nhóm. · Chuyên gia: chạm mảnh để xoay. · Bật Tranh mờ để thấy tranh trên bảng, Chỉ viền để lọc mảnh viền. Máy tính: Tab chọn nhóm, Enter nhấc / thả, mũi tên di chuyển, R xoay. · Đã hiểu |
+| `jigsaw.hint.first` | Kéo mảnh vào bảng. Chụm hai ngón để phóng to, kéo chỗ trống để xem chỗ khác. |
+| `jigsaw.connecting` | Đang nối phòng… Bạn cứ xem bàn trước. |
+| `jigsaw.error.title`, `.kept`, `.retry`, `.solo`, `.loadPicture` | Không vào được phòng {{code}} · Bàn ghép hiện tại vẫn còn trên máy này. · Thử lại · Chơi một mình · Không tải được tranh |
+| `jigsaw.win.solo`, `.team`, `.newRecord`, `.time`, `.moves`, `.oldRecord`, `.pieces`, `.again`, `.other` | Ghép xong! · Cả nhóm ghép xong! · Kỷ lục mới · thời gian · lần thả · Kỷ lục cũ {{time}} · {{count}} mảnh · Chơi lại · Tranh khác |
+
 ## 7. Đa ngôn ngữ & nội dung
 
 - Mọi chữ qua `t()`: khoá thêm vào `apps/web/src/i18n/locales/vi.ts` trước, rồi `en.ts`. Tên/cách chơi minigame ở `apps/web/src/games/<id>/locales.ts`.
@@ -1176,5 +1298,6 @@ Bản mẫu: [canvas Arcade, trang Sudoku](https://claude.ai/artifact/9ADjyLTjEp
 | 1.12 | 2026-11-20 | Mục 6.8: phòng chờ máy tính luôn 4 cột × 3 hàng (ô rộng hơn, chừa chỗ cho thú động theo phụ kiện), hàng cố định 136 px để mở bảng chọn mức bot không xô lệch, điện thoại giữ 2 × 6; màn lớn (vùng trình duyệt ≥ 1500 × 1020 px) dùng thẻ to cao 148 | [CR-018](../00-tracking/change-requests.md#cr-018) |
 | 1.13 | 2026-11-21 | Mục 6.13 mới: thanh tải trên đầu trang + khung xương (`TopLoadingBar`, `ScreenSkeleton`, `Skeleton tone`), sửa tràn màn Tài khoản; mục 6.12: Tủ đồ gộp vào Hồ sơ (2 tab, URL `/profile/accessories`, link cũ); mục 6.11: danh sách 30 game có hình động; bản đồ màn hình, S3, S11, S20, mục 5 Component. Chưa vẽ artboard cho 3 thay đổi này | [CR-025](../00-tracking/change-requests.md#cr-025), [CR-026](../00-tracking/change-requests.md#cr-026), [CR-021](../00-tracking/change-requests.md#cr-021) |
 | 1.14 | 2026-12-04 | Canvas mới "Brain Rizz — Arcade", trang Sudoku (14 artboard: màn chọn, màn chơi Cổ điển/Killer một mình và chơi chung, đang nối phòng, lỗi, thắng, bộ hình, đặc tả ô); mục 6.14; mục 3 thêm dòng Sudoku; bộ hình `SudokuPoster`, `SudokuBanner`, `ClassicRuleArt`, `KillerRuleArt`, `SolvedArt` | [CR-030](../00-tracking/change-requests.md#cr-030) |
+| 1.15 | 2026-12-04 | Canvas Arcade thêm trang Ghép Tranh (14 artboard: màn chọn tranh + số mảnh có thanh dưới dính đáy, màn chơi một mình / chơi chung / Chuyên gia, đang nối phòng, lỗi, thắng, bộ hình, đặc tả mảnh + cử chỉ + thanh công cụ); mục 6.15; mục 3, mục 4 thêm Ghép Tranh; bộ hình `JigsawPoster`, `JigsawBanner`, `JigsawRuleArt`, `JigsawWinFrame`, `EdgePiecesIcon`, `GhostPictureIcon` | [CR-031](../00-tracking/change-requests.md#cr-031) |
 
 [← Sản phẩm](README.md) · [Mục lục tài liệu](../README.md)

@@ -137,7 +137,8 @@ event? } | { ok: false, error }`. Dùng y hệt cho chơi một mình (web) và 
 Điền đủ đúng (kể cả bằng gợi ý) → `solvedAt = now`, sự kiện `solved { cell, value }`; sau đó mọi hành động
 bị từ chối `solved`. Lỗi `invalid` khi hành động sai hình dạng (chỉ xảy ra nếu gọi không qua zod).
 
-**Kết quả** (`sudokuResult` / `sudokuCoop.result`): `{ levelId, timeMs = solvedAt − startedAt }`, `levelId` =
+**Kết quả** (`sudokuResult` / `sudokuCoop.result`): `{ levelId, timeMs = solvedAt − startedAt }` (`timeMs` kẹp
+tối đa 24 giờ = `SUDOKU_MAX_ELAPSED_MS`: phòng mở quá lâu vẫn ghi thống kê 24 giờ thay vì bị RPC từ chối), `levelId` =
 `sudokuLevelId(mode, difficulty)` ∈ `classic-easy`, `classic-medium`, `classic-hard`, `classic-expert`,
 `killer-easy`, … `killer-expert` (khớp `^[a-z0-9-]{1,40}$` của RPC `arcade_stats`). `mistakes`/`hints` để
 hiện, chưa vào thống kê.
@@ -152,6 +153,12 @@ hiện, chưa vào thống kê.
   chối. `elapsedMs` (≤ 24 giờ, tuỳ chọn): đồng hồ phòng chạy tiếp (`startedAt = now − elapsedMs`).
   `mistakes`, `hints` (số nguyên 0..`SUDOKU_MAX_COUNTER` = 9999, tuỳ chọn, mặc định 0): số lỗi / số gợi ý
   của ván một mình; bộ đếm của phòng bắt đầu từ đó rồi đếm tiếp. Số âm, số lẻ, chuỗi hay vượt 9999 bị từ chối.
+- **Sàn thời gian cho tiến độ mang sang** (QA CR-031, chặn lối tắt: mang bảng còn một ô + `elapsedMs: 0`,
+  điền một ô → thống kê vài giây): `elapsedMs` hiệu lực = `max(elapsedMs, SUDOKU_CARRY_MS_PER_CELL × số ô
+  điền đúng nhận từ entries)` (không tính ô cho sẵn, ô sai, ô trống), kẹp 24 giờ. `SUDOKU_CARRY_MS_PER_CELL`
+  = **1000 ms**: thấp hơn nhiều tốc độ người thật (Dễ ≈ 5–10 s/ô) nên không phạt người chơi thật. Đây chỉ
+  chặn lối tắt **qua phòng**: thống kê chơi một mình vẫn do máy khách gửi qua RPC, chưa phải chống gian lận
+  đầy đủ. `entries` là chuỗi: regex `^[0-9]{81}$` và vòng kiểm đều dừng ở 81 ký tự (không có mảng dài để duyệt).
 - **State** (JSON thuần, ~0,6 KB): `mode, difficulty, seed, values[81]` (gồm ô cho sẵn), `by[81]` (ghế người
   điền; `null` = cho sẵn, trống hoặc số mang sang), `mistakes`, `hints`, `startedAt`, `solvedAt`. **Không** có
   lời giải (máy khách tự sinh lại từ seed) và **không** có ghi chú bút chì (của riêng từng người, ADR 0021 mục 4).
@@ -178,7 +185,7 @@ mức tách nhau ở trung vị. Xem lại khi `arcade_stats` có ≥ 50 ván m�
 
 - Kiểu & hằng: `SudokuMode`, `SUDOKU_MODES`, `SudokuDifficulty`, `SUDOKU_DIFFICULTIES`, `SudokuCage`,
   `SudokuPuzzle`, `SudokuState`, `SudokuAction`, `SudokuParams`, `SudokuEvent`, `SUDOKU_ERRORS`,
-  `SUDOKU_EVENTS`, `SUDOKU_PARAMS_ISSUES`, `SUDOKU_MAX_ELAPSED_MS`, `SUDOKU_MAX_COUNTER`,
+  `SUDOKU_EVENTS`, `SUDOKU_PARAMS_ISSUES`, `SUDOKU_MAX_ELAPSED_MS`, `SUDOKU_CARRY_MS_PER_CELL`, `SUDOKU_MAX_COUNTER`,
   `SUDOKU_COOP_SURFACES`.
 - Sinh đề: `generateSudoku(mode, difficulty, seed)`, `sudokuLevelId(mode, difficulty)`, `sudokuBankSize(mode, difficulty)`.
 - Reducer: `createSudokuState(params, now)`, `applySudoku(state, action, actorIndex, now)`, `sudokuResult(state)`,

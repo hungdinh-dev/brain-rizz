@@ -56,6 +56,7 @@ Tiêu chí duyệt nhanh: CR phải hỗ trợ ít nhất một [trụ cột thi
 | [CR-028](#cr-028) | Khu Arcade `/arcade/` cho game ngoài vòng chơi Brain Rizz; game đầu: Phá Án (suy luận trên lưới), 30 vụ án tự sáng tác 4×4 → 12×12 | 2026-12-03 | Thêm tính năng | +2–3 ngày | Duyệt (2026-12-03) |
 | [CR-029](#cr-029) | Phá Án: bố cục rộng + thẻ nghi phạm kèm manh mối, nhạc + hiệu ứng, poster; thống kê theo tài khoản (Supabase); phòng chơi chung Arcade dùng cho mọi game + con trỏ trực tiếp | 2026-12-03 | Thêm tính năng | +3–4 ngày | Duyệt (2026-12-03) |
 | [CR-030](#cr-030) | Arcade: game Sudoku (cổ điển + Killer, 4 độ khó, chơi chung có con trỏ + ô đang chọn của từng người), poster/banner đủ bộ; tạo phòng chơi chung nhanh hơn | 2026-12-04 | Thêm tính năng | +3–4 ngày | Duyệt (2026-12-04) |
+| [CR-031](#cr-031) | Arcade: game Ghép Tranh (jigsaw) — 8 tranh gốc phong cách bảng phấn × 4 độ khó (12–108 mảnh, Chuyên gia xoay mảnh), chơi chung thấy bạn kéo mảnh theo thời gian thực, poster/banner đủ bộ | 2026-12-04 | Thêm tính năng | +3–4 ngày | Duyệt (2026-12-04) |
 
 ---
 
@@ -696,6 +697,30 @@ Tiêu chí duyệt nhanh: CR phải hỗ trợ ít nhất một [trụ cột thi
   - *Chi phí:* 0 đồng. *Lịch:* +3–4 ngày.
 - **Quyết định:** **Duyệt** (2026-12-04) — chủ dự án yêu cầu làm.
 - **Tài liệu kéo theo:** ADR 0021, folder-structure, features.md, changelog, SRS (mục Arcade — bổ sung sau).
+- **Kết quả:** đang làm trên nhánh `claude/additional-games-plan-b9fc03`.
+
+---
+
+### CR-031
+
+**Arcade: Ghép Tranh (jigsaw), chơi chung kéo mảnh theo thời gian thực**
+
+- **Ngày mở:** 2026-12-04 · **Loại:** Thêm tính năng · **Người đề xuất:** chủ dự án — gửi ảnh tham khảo một bộ ghép hình ("xong thì sẽ làm game thứ 3 puzzle solve"), sau khi Sudoku lên production thì yêu cầu "triển khai luôn cho game 3 xếp hình". Ảnh chỉ để tham khảo thể loại.
+- **Mô tả:**
+  1. Game Arcade thứ ba **Ghép Tranh** (`/arcade/jigsaw/`, id `jigsaw`): **8 bức tranh gốc** vẽ theo phong cách bảng phấn của Arcade (tự vẽ bằng SVG, nhiều chi tiết để mảnh nào cũng nhận ra được), tỉ lệ 4:3. 4 độ khó theo số mảnh: **Dễ 12** (4×3), **Vừa 35** (7×5), **Khó 70** (10×7), **Chuyên gia 108** (12×9) và **mảnh bị xoay** (xoay 90° để ghép). 8 tranh × 4 độ khó = 32 màn.
+  2. Chơi: mảnh rải quanh bảng; kéo thả, mảnh **hít** vào đúng chỗ trên bảng hoặc vào mảnh kề đúng (gộp thành nhóm, kéo cả nhóm). Tiện ích: tranh mờ trên bảng (bật/tắt), xem tranh mẫu, lọc "chỉ mảnh viền", phóng to/thu nhỏ + kéo nền (điện thoại chụm hai ngón), đồng hồ đếm lên (không đếm ngược), đếm mảnh đã ghép. Lưu ván dở trên máy theo tranh × độ khó.
+  3. **Chơi chung** qua phòng `arcade` sẵn có (tới 4 người): cùng một bàn, thấy **con trỏ** và **mảnh bạn đang kéo** bám theo tay bạn, viền màu ghế; nhóm bạn đang cầm thì mình không nhấc được. Server là trọng tài (hít, gộp nhóm, khoá vào bảng, xong ván ghi thống kê theo tài khoản). "Chơi cùng bạn" giữa ván mang cả bàn đang ghép sang phòng.
+  4. **Banner đủ bộ**: poster thẻ hub, banner đầu trang chọn tranh, hình hướng dẫn, màn thắng (hiện cả bức tranh).
+  5. Ngoài phạm vi (CR sau nếu cần): **tải ảnh riêng** để ghép (cần lưu trữ, kiểm duyệt và chia ảnh cho cả phòng), mảnh hình tự do không theo lưới.
+- **Lý do:** chủ dự án muốn game thứ ba sau Sudoku; ghép hình là thể loại thư giãn, hợp chơi chung (mỗi người một góc tranh), tận dụng con trỏ trực tiếp + tin `focus` đã có.
+- **Phân tích tác động:**
+  - *Trụ cột:* trí tuệ (thị giác – không gian), xã hội (chơi chung), dễ vào.
+  - *Kỹ thuật:* [ADR 0022](../02-architecture/decisions/0022-jigsaw-pieces-drag-sync.md). `packages/arcade`: thư mục `jigsaw/` (cắt mảnh + rải mảnh tất định theo seed, reducer hít/gộp/khoá/xoay, mô-đun co-op, test ≥ 10.000 seed). Server: chỉ thêm mô-đun vào `COOP_GAMES` (không đổi `ArcadeRoom`, không thêm loại tin). Web: trang `arcade/jigsaw/`, 8 tranh tải lười, poster, i18n. Supabase: không đổi (`arcade_stats`, `levelId` = tranh + độ khó).
+  - *Deploy:* không có tin client → server mới, nhưng vẫn deploy server trước web để phòng `jigsaw` có sẵn.
+  - *Hiệu năng:* tranh chỉ tải khi chọn; mảnh vẽ sẵn một lần thành bitmap, kéo bằng CSS transform; không WebGL (bất biến 4).
+  - *Chi phí:* 0 đồng. *Lịch:* +3–4 ngày.
+- **Quyết định:** **Duyệt** (2026-12-04) — chủ dự án yêu cầu làm ngay. Các lựa chọn mặc định (số mảnh, 8 tranh tự vẽ, chưa cho tải ảnh riêng) do điều phối chốt, chủ dự án góp ý khi chơi thử.
+- **Tài liệu kéo theo:** ADR 0022, đặc tả `01-product/arcade-jigsaw.md`, ui-ux, folder-structure, features.md, changelog, SRS (mục Arcade — bổ sung sau).
 - **Kết quả:** đang làm trên nhánh `claude/additional-games-plan-b9fc03`.
 
 ---
