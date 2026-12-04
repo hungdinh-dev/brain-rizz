@@ -24,6 +24,7 @@ Mỗi file ghi một quyết định kỹ thuật: bối cảnh, lựa chọn, l
 | [0018](0018-websocket-close-frames-render.md) | Qua Render khung đóng WebSocket bị nuốt cả hai chiều: rời phòng do client tự đóng, server báo lý do bằng tin `closing`, nối lại bị từ chối thì dừng ngay, ping 1500 ms × 2 | Đã chấp nhận |
 | [0019](0019-arcade-multi-page.md) | Khu Arcade (game ngoài vòng chơi Brain Rizz) là các trang HTML riêng trong apps/web (Vite multi-page), logic ở `packages/arcade` (CR-028) | Đã chấp nhận |
 | [0020](0020-arcade-coop-rooms.md) | Phòng chơi chung Arcade: một loại phòng Colyseus `arcade` chạy mô-đun game co-op thuần trong `packages/arcade`, con trỏ là tin nhắn tạm theo toạ độ mặt chơi, thống kê ở 2 bảng Supabase qua RPC (CR-029) | Đã chấp nhận |
+| [0021](0021-sudoku-bank-fast-rooms.md) | Sudoku Arcade: kho đề dựng sẵn + biến đổi theo seed (O(1) khi tạo phòng), tin `focus` chung cho ô đang chọn, khởi động server sớm (CR-030) | Đã chấp nhận |
 
 Mẫu cho ADR mới: [_template.md](_template.md).
 

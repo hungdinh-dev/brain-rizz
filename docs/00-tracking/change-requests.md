@@ -55,6 +55,7 @@ Tiêu chí duyệt nhanh: CR phải hỗ trợ ít nhất một [trụ cột thi
 | [CR-027](#cr-027) | Game quản trị viên tắt cũng ẩn ở Luyện tập (RPC công khai `party_disabled_games`) | 2026-11-21 | Đổi luật | +0,5 ngày | Duyệt (2026-11-21) — Kiểm tra não chờ quyết định |
 | [CR-028](#cr-028) | Khu Arcade `/arcade/` cho game ngoài vòng chơi Brain Rizz; game đầu: Phá Án (suy luận trên lưới), 30 vụ án tự sáng tác 4×4 → 12×12 | 2026-12-03 | Thêm tính năng | +2–3 ngày | Duyệt (2026-12-03) |
 | [CR-029](#cr-029) | Phá Án: bố cục rộng + thẻ nghi phạm kèm manh mối, nhạc + hiệu ứng, poster; thống kê theo tài khoản (Supabase); phòng chơi chung Arcade dùng cho mọi game + con trỏ trực tiếp | 2026-12-03 | Thêm tính năng | +3–4 ngày | Duyệt (2026-12-03) |
+| [CR-030](#cr-030) | Arcade: game Sudoku (cổ điển + Killer, 4 độ khó, chơi chung có con trỏ + ô đang chọn của từng người), poster/banner đủ bộ; tạo phòng chơi chung nhanh hơn | 2026-12-04 | Thêm tính năng | +3–4 ngày | Duyệt (2026-12-04) |
 
 ---
 
@@ -672,6 +673,29 @@ Tiêu chí duyệt nhanh: CR phải hỗ trợ ít nhất một [trụ cột thi
   - *Chi phí:* 0 đồng (Render Free + Supabase Free). *Lịch:* +3–4 ngày.
 - **Quyết định:** **Duyệt** (2026-12-03) — chủ dự án yêu cầu triển khai và deploy lên `dev` và `main`.
 - **Tài liệu kéo theo:** ADR 0020, supabase-setup (migration mới), deployment, folder-structure, features.md, changelog, SRS (mục Arcade — bổ sung sau).
+- **Kết quả:** đang làm trên nhánh `claude/additional-games-plan-b9fc03`.
+
+---
+
+### CR-030
+
+**Arcade: Sudoku cổ điển + Killer, chơi chung, banner; tạo phòng nhanh hơn**
+
+- **Ngày mở:** 2026-12-04 · **Loại:** Thêm tính năng · **Người đề xuất:** chủ dự án — yêu cầu 2026-12-04 ("tạo thêm game mới … Sudoku có cả chế độ killer, và các độ khó … giữ được phần real-time trỏ chuột … design đầy đủ banner game … tối ưu tốc độ khi tạo mỗi phòng riêng"), tham khảo sudoku.com/hard.
+- **Mô tả:**
+  1. Game Arcade thứ hai **Sudoku** (`/arcade/sudoku/`): chế độ **Cổ điển** và **Killer** (lồng có tổng, viền nét đứt), 4 độ khó **Dễ / Vừa / Khó / Chuyên gia**; đề sinh tất định từ seed, luôn đúng một lời giải; ghi chú bút chì, tô sáng hàng/cột/khối và số giống nhau, báo ô sai, gợi ý, hoàn tác, đồng hồ, bàn phím số trên điện thoại + phím tắt trên máy tính; lưu ván dở trên máy.
+  2. **Chơi chung** qua phòng `arcade` sẵn có (ADR 0020): cùng điền một bảng, thấy **con trỏ trực tiếp** và **ô đang chọn** của từng người theo màu; server là trọng tài (kiểm số, đếm lỗi, phá xong ghi thống kê theo tài khoản).
+  3. **Banner đủ bộ** theo phong cách bảng phấn: poster thẻ hub, banner đầu trang chọn chế độ, hình minh hoạ hướng dẫn (cổ điển + Killer), màn thắng. Không sao chép giao diện/tài sản của sudoku.com — chỉ dùng thể loại.
+  4. **Tạo phòng nhanh**: đề Sudoku lấy từ kho đề dựng sẵn + phép biến đổi giữ lời giải (không tìm kiếm lúc tạo phòng); đánh thức server Render ngay khi mở trang game; bảng hiện ngay từ seed trong lúc phòng đang nối; lấy token song song với tải chunk kết nối.
+- **Lý do:** chủ dự án muốn thêm game Arcade quen thuộc, chơi chung vui hơn nhờ con trỏ trực tiếp; tạo phòng hiện chậm nhất khi server Free đang ngủ (tới vài chục giây) — đo khi server thức: tạo phòng ~0,33 s, state đầu ~0,07 s.
+- **Phân tích tác động:**
+  - *Trụ cột:* trí tuệ, xã hội (chơi chung), dễ vào.
+  - *Kỹ thuật:* [ADR 0021](../02-architecture/decisions/0021-sudoku-bank-fast-rooms.md). `packages/arcade`: thư mục `sudoku/` (kho đề, biến đổi, bộ giải, chấm độ khó, mô-đun co-op) + tin `focus` chung cho mọi game (ô/đối tượng đang chọn, tin tạm như con trỏ). Server: `ArcadeRoom` chuyển tin `focus`; không đổi phòng party, minigame, seed Brain Rizz. Web: trang `arcade/sudoku/`, poster, i18n, khởi động server sớm cho mọi game Arcade. Supabase: không đổi (dùng `arcade_stats`, `levelId` = chế độ + độ khó).
+  - *Deploy:* có tin client → server mới (`focus`) → deploy server trước web.
+  - *Hiệu năng:* tạo đề O(1) (< 2 ms); kho đề chỉ nằm trong chunk trang Sudoku và server; gói đầu Brain Rizz không đổi.
+  - *Chi phí:* 0 đồng. *Lịch:* +3–4 ngày.
+- **Quyết định:** **Duyệt** (2026-12-04) — chủ dự án yêu cầu làm.
+- **Tài liệu kéo theo:** ADR 0021, folder-structure, features.md, changelog, SRS (mục Arcade — bổ sung sau).
 - **Kết quả:** đang làm trên nhánh `claude/additional-games-plan-b9fc03`.
 
 ---

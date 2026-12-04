@@ -3,8 +3,8 @@
 | | |
 | --- | --- |
 | Giai đoạn SDLC | Thiết kế — phần giao diện và trải nghiệm |
-| Phiên bản tài liệu | 1.13 · 2026-11-21 — thanh tải + khung xương (mục 6.13, [CR-025](../00-tracking/change-requests.md#cr-025)), Tủ đồ gộp vào Hồ sơ (mục 6.12, [CR-026](../00-tracking/change-requests.md#cr-026)), hướng dẫn động đủ 30 game (mục 6.11); 1.12: phòng chờ máy tính 4 × 3, màn lớn thẻ to (mục 6.8); 1.11: phòng chờ luôn hiện đủ 12 ô; 1.10: máy quay phụ kiện, tủ đồ, thú khoá, 24 phụ kiện theo [CR-023](../00-tracking/change-requests.md#cr-023), [CR-024](../00-tracking/change-requests.md#cr-024) |
-| Bản mẫu (canvas) | **[Brain Rizz — Màn chờ & Menu](https://claude.ai/artifact/GJZbipfsLC2TNo7TPws7CZ)** (7 trang: Màn chờ & luồng trận · Minigame · Một mình & tài khoản · Quản trị · Yêu thích & hướng dẫn động · Nhân vật · Phấn & phụ kiện) |
+| Phiên bản tài liệu | 1.14 · 2026-12-04 — Sudoku Arcade: bộ hình, màn chọn, màn chơi, đặc tả ô (mục 6.14, [CR-030](../00-tracking/change-requests.md#cr-030)); 1.13 · 2026-11-21 — thanh tải + khung xương (mục 6.13, [CR-025](../00-tracking/change-requests.md#cr-025)), Tủ đồ gộp vào Hồ sơ (mục 6.12, [CR-026](../00-tracking/change-requests.md#cr-026)), hướng dẫn động đủ 30 game (mục 6.11); 1.12: phòng chờ máy tính 4 × 3, màn lớn thẻ to (mục 6.8); 1.11: phòng chờ luôn hiện đủ 12 ô; 1.10: máy quay phụ kiện, tủ đồ, thú khoá, 24 phụ kiện theo [CR-023](../00-tracking/change-requests.md#cr-023), [CR-024](../00-tracking/change-requests.md#cr-024) |
+| Bản mẫu (canvas) | **[Brain Rizz — Màn chờ & Menu](https://claude.ai/artifact/GJZbipfsLC2TNo7TPws7CZ)** (7 trang: Màn chờ & luồng trận · Minigame · Một mình & tài khoản · Quản trị · Yêu thích & hướng dẫn động · Nhân vật · Phấn & phụ kiện); **[Brain Rizz — Arcade](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z)** (trang Sudoku) |
 | Liên quan | [Thiết kế game](game-design.md), [ADR 0006 — shadcn & token](../02-architecture/decisions/0006-ui-shadcn-and-theme-tokens.md), [ADR 0009 — bảng phấn & nhân vật](../02-architecture/decisions/0009-chalkboard-style-and-characters.md) |
 | Cập nhật khi | Thêm màn hình, đổi luồng, thêm artboard vào canvas, đổi token màu/font |
 
@@ -99,6 +99,7 @@ flowchart TD
 | S20 | ~~Tủ đồ `/wardrobe`~~ — **gộp vào S3** (CR-026, 2026-11-21): tab Phụ kiện = `/profile/accessories`, tab Bạn đồng hành = `/profile`; link cũ chuyển hướng | `features/wardrobe/` (chỉ còn `AccessoriesTab`) | ✅ Khu 31 (CR-023, CR-024; vẽ màn Tủ đồ cũ) | ✅ (trong S3) | Thú khoá: ổ khoá + điều kiện + thanh tiến độ + nút đi tới ([mục 6.12](#612-máy-quay-phụ-kiện-tủ-đồ-thú-khoá-s19-s20-cr-023-cr-024)) |
 | — | Thẻ Máy quay + chip số dư + quà mỗi ngày ở menu; "+N phấn" ở kết quả trận / Kiểm tra não / luyện tập; thú khoá ở hồ sơ, phòng chờ | `features/home/`, `features/results/`, `features/brain-test/`, `features/practice/`, `features/lobby/` | ✅ Khu 32 | ❌ | S2, S3, S4, S6, S7, S12, S13 |
 | — | 24 phụ kiện SVG, `AccessoryIcon`, `Character accessories`, `RarityBadge`, `ChalkChip` / `ChalkIcon` | `components/characters/accessories.tsx`, `components/common/` | ✅ Khu 33 (đặc tả + thành phần `Wearer`, `AccItem`) | ✅ | Token `rarity-*` |
+| — | Arcade · Sudoku `/arcade/sudoku/` (màn chọn chế độ + độ khó, màn chơi 9×9, chơi chung tối đa 4) | `apps/web/src/arcade/games/sudoku/` (bộ hình `art.tsx`), poster `apps/web/src/arcade/hub/posters/SudokuPoster.tsx` | ✅ Canvas Arcade, trang Sudoku (CR-030) | ✅ (2026-12-04, đang QA) | Trạng thái: bình thường, đang tải thống kê, đang tạo phòng, mã sai, đang nối phòng, lỗi, thắng ([mục 6.14](#614-sudoku-arcade-cr-030)) |
 
 Thứ tự thiết kế tiếp theo (đề xuất): vẽ bù lên canvas những phần code làm trước ngày 2026-11-21 — trang Hồ sơ gộp (2 tab, điện thoại + máy tính, sáng/tối), thanh tải + khung xương (mục 6.13), khung tĩnh của 25 kịch bản hướng dẫn động; 5 minigame của giai đoạn 2 khi tới lúc.
 
@@ -216,6 +217,17 @@ Link thẳng: [trang Phấn & phụ kiện](https://claude.ai/artifact/GJZbipfsL
 
 Cả khu 30–32 dựng từ ba artboard co theo `device` (`Gacha`, `Wardrobe`, `GachaMenu`); các artboard còn lại nhúng chúng với props khác. Nhân vật và phụ kiện trên canvas là SVG xuất thẳng từ `Character.tsx` + `accessories.tsx` + `specs.tsx` (cùng điểm neo), nên khớp code từng nét. Câu chuyện chung: Na (Khói, đang đeo Vương miện + Kính tròn + Khăn len), 1.240 phấn, đã quay 17 lượt (Sử thi trở lên còn tối đa 9 lượt, Huyền thoại 43), có 10 món trước khi quay 10 (cap, round-glasses, bell, scarf ra trùng → +40 phấn; 6 món mới gồm Chuỗi ngọc Sử thi); lượt 1 ra Kính ngôi sao Huyền thoại. Thú: Pin vừa mở (10/10 trận), Ộp (1.560) và Mây (742) đã mở; Thông 1.050/1.200, Gai 1/3, Lửa 2/5 nhóm còn khoá.
 
+### Canvas "Brain Rizz — Arcade" · trang Sudoku (14 artboard, [CR-030](../00-tracking/change-requests.md#cr-030))
+
+Khu Arcade là luồng riêng (`/arcade/`) nên có canvas riêng: [Brain Rizz — Arcade](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#page-sudoku). Hai artboard gốc co theo Tweaks (`SudokuSelect`: `device`, `dark`, `resume`, `signedIn`, `state` normal / loading / creating / joinError, `fold`; `SudokuGame`: `device`, `dark`, `mode`, `coop`, `state` normal / connecting / error / won, `notes`), các artboard còn lại nhúng chúng với props khác. Hình trên canvas là SVG xuất thẳng từ `art.tsx` và `SudokuPoster.tsx`.
+
+| Khu | Artboard | Kích thước |
+| --- | --- | --- |
+| A · Màn chọn | [A1 Điện thoại](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#artboard-SudokuSelect) (bấm thử chế độ, độ khó, nhập mã) / A2 Máy tính / A3 Điện thoại · Tối (đăng nhập, có ván dở) / A4 lần đầu (khách) + mã phòng sai | 390×1040 / 1280×800 |
+| B · Màn chơi | [B1 Killer cùng bạn · Điện thoại](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#artboard-SudokuGame) (bấm thử chọn ô, điền, ghi chú, xoá, hoàn tác, gợi ý) / B2 Killer cùng bạn · Máy tính / B3 Cổ điển một mình · Tối · đang ghi chú / B4 Cổ điển cùng bạn · Máy tính · Tối | 390×844 / 1280×800 |
+| C · Trạng thái | C1 Đang nối phòng / C2 Không vào được phòng · Tối / C3 Cả nhóm giải xong / C4 Giải xong, kỷ lục mới · Máy tính · Tối | 390×844 / 1280×800 |
+| D · Bộ hình, đặc tả | [D1 Bộ hình](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#artboard-Main) (poster trên thẻ hub sáng/tối, banner, hộp Cách chơi + 7 hình luật, 2 thẻ thắng) / [D2 Đặc tả ô](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#artboard-CellSpec) (9 trạng thái ô sáng/tối, lồng Killer phóng to, phím số, kích thước) | 1280×1700 / 1280×1600 |
+
 Quy ước: mỗi màn hình mới có **cả bản điện thoại và bản máy tính**; thêm vào canvas thành một khu mới đánh số tiếp; xong thì cập nhật bảng ở mục 3 và mục này. Việc thiết kế giao cho agent `ui-designer` ([Đội AI agent](../03-guides/ai-agents.md)).
 
 ## 5. Hệ thống thiết kế
@@ -277,7 +289,7 @@ Cả hai tải từ Google Fonts trong `apps/web/index.html`, đủ dấu tiến
 
 ## 6. Đặc tả chi tiết
 
-Thông số để frontend-dev làm theo. Câu chữ ghi ở đây là đề xuất: frontend-dev thêm vào `vi.ts` trước rồi `en.ts`, tên khoá có thể đổi cho khớp nhóm sẵn có. Mục 6.1–6.4 chỉ dùng token sẵn có; mục 6.5 thêm token `bubble-mine`; mục 6.6 thêm token `bot` và component `Dialog`; mục 6.7 thêm utility `drum-shade`; mục 6.8–6.10 chỉ dùng token và component sẵn có; mục 6.11 thêm 3 token đường cong `--ease-glide`, `--ease-settle`, `--ease-pop` (dùng chung với nảy ⭐ của 6.10) và dùng lại `Dialog`, `Sheet`; mục 6.12 thêm token `rarity-*`, component `RarityBadge`, `ChalkChip`, `ChalkIcon`, `AccessoryIcon` và prop `accessories` của `Character`.
+Thông số để frontend-dev làm theo. Câu chữ ghi ở đây là đề xuất: frontend-dev thêm vào `vi.ts` trước rồi `en.ts`, tên khoá có thể đổi cho khớp nhóm sẵn có. Mục 6.1–6.4 chỉ dùng token sẵn có; mục 6.5 thêm token `bubble-mine`; mục 6.6 thêm token `bot` và component `Dialog`; mục 6.7 thêm utility `drum-shade`; mục 6.8–6.10 chỉ dùng token và component sẵn có; mục 6.11 thêm 3 token đường cong `--ease-glide`, `--ease-settle`, `--ease-pop` (dùng chung với nảy ⭐ của 6.10) và dùng lại `Dialog`, `Sheet`; mục 6.12 thêm token `rarity-*`, component `RarityBadge`, `ChalkChip`, `ChalkIcon`, `AccessoryIcon` và prop `accessories` của `Character`; mục 6.14 không thêm token, chỉ thêm hình (`SudokuPoster`, `art.tsx`) và dùng lại `Button`, `Dialog`, `RoomChip`, `JoinRoomForm`, `CursorLayer`.
 
 ### 6.1 Hàng nút trên cùng · nút Hiệu ứng (CR-010)
 
@@ -1044,6 +1056,101 @@ Chưa có artboard (code làm trước, 2026-11-21). Thay vòng xoay "Đang tả
 
 **Màn Tài khoản (sửa lỗi tràn, 2026-11-21):** huy hiệu "Đã liên kết Google" chỉ còn chữ ngắn, email ở dòng riêng dưới huy hiệu (`text-muted-foreground` 13, cắt "…", `title` đủ email); huy hiệu không rộng quá thẻ. Hàng 3 tab Lịch sử: điện thoại chữ 15, lề tab 6–8 px; dưới 360 px tab được co và xuống dòng ("Kiểm tra / não") thay vì tràn mép thẻ.
 
+### 6.14 Sudoku Arcade (CR-030)
+
+Bản mẫu: [canvas Arcade, trang Sudoku](https://claude.ai/artifact/9ADjyLTjEp7tb8Vb1kdn6z#page-sudoku) (mục 4). Phong cách "bảng con": mặt bảng mực trong khung gỗ, số cho sẵn phấn trắng, số người chơi điền màu mint, ô đang chọn màu sun, lồng Killer nét đứt, ô và con trỏ của bạn cùng phòng theo màu ghế. Chỉ lấy thể loại Sudoku, không theo giao diện của app khác. Luật (khoá số đúng, gợi ý, hoàn tác, lỗi) theo [Sudoku — thiết kế game](arcade-sudoku.md#ghi-chú-cho-fe).
+
+**Bộ hình (đã có code, thuần hiển thị, `aria-hidden`, không chữ cứng)**
+
+| Thành phần | File | Dùng ở đâu |
+| --- | --- | --- |
+| `SudokuPoster` | `arcade/hub/posters/SudokuPoster.tsx` | Poster thẻ hub, khung 4:3 giãn đầy khung cha. Manifest đề xuất `tone: "grape"`, icon `Grid3x3Icon`. Hover/focus thẻ (`group`): viên phấn bay tới ô đang chọn và viết số 7 (ghi chú mờ đi), con trỏ hồng của bạn lướt sang, kim đồng hồ quay, Não Rizz nhún; 0,9–1,1 s `ease-glide`. Mọi thay đổi khi hover là `motion-safe:` |
+| `SudokuBanner` | `arcade/games/sudoku/art.tsx` | Đầu màn chọn. `children` = h1 + mô tả (chữ ink sẵn, 7,7:1 trên grape). Cao 136 / 176 (sm) / 208 (lg); Não Rizz từ sm, dải số phấn từ lg; viền + bóng token `sticker` |
+| `ClassicRuleArt` `rule` = `row` \| `column` \| `box` \| `all` | như trên | Hộp Cách chơi (72 px) và thẻ chế độ Cổ điển (48 px điện thoại, 92 px máy tính). Hàng sky, cột mint, khối sun |
+| `KillerRuleArt` `rule` = `sum` \| `unique` \| `all` | như trên | Hộp Cách chơi và thẻ chế độ Killer. Số sai: màu memorize + gạch lượn sóng + huy hiệu ✗ |
+| `SolvedArt` `mode`, `cursors` | như trên | Thẻ thắng, rộng 148 (điện thoại) / 300 (máy tính). `cursors` = màu ghế của người trong phòng (tối đa 4). Dấu ✓ rơi (`fx-crown-drop`), Não Rizz nhảy (`char-win`), lấp lánh, bụi phấn; tự tắt khi giảm chuyển động |
+
+**Màn chọn** (`/arcade/sudoku/`, ArcadeShell không `fill`)
+
+- Thứ tự điện thoại: thanh trên → banner → thẻ **Ván đang dở** (chỉ khi có bản lưu) → **Chế độ** (2 thẻ cạnh nhau + nút phấn "Cách chơi") → **Độ khó** (lưới 2 × 2) → nút **Chơi** → **Chơi cùng bạn** → ô **Có mã phòng?** → **thống kê**. Ở 390 × 844 nút Chơi và Chơi cùng bạn nằm trên mép màn hình đầu. Máy tính: banner trên, dưới chia 2 cột (trái: chế độ, độ khó 4 × 1, dòng phím tắt nét đứt; phải 384 px: ván dở, Chơi, Chơi cùng bạn, mã phòng, thống kê).
+- Thẻ chế độ và thẻ độ khó là nút `aria-pressed` trong nhóm có tiêu đề. **Chưa chọn**: nền `bg-board-shade`, viền `border-chalk/70` 2,5 px, chữ `text-chalk` (như `Button variant="chalk"`). **Đang chọn**: nhãn dán viền `sticker` 3 px + `shadow-sticker-sm`, chữ ink, huy hiệu ✓ tròn ink ở góc trên phải; nền Cổ điển `bg-sky`, Killer `bg-pink`, độ khó `bg-primary`. Thẻ chế độ 120 px (máy tính 124), thẻ độ khó 52 px (máy tính 60).
+- Thẻ độ khó: tên (display 18–20) + 4 vạch mức khó (1–4 vạch đậm, còn lại mờ 28 %) + dòng "Kỷ lục 11:20 · 3 ván" của **chế độ đang chọn**, chưa có thì "Chưa giải". Đang tải: dòng này thành thanh khung xương.
+- Nút Chơi: `<a>` / Button mặc định cao 56, "▶ Chơi Killer · Khó" đổi theo lựa chọn. Chơi cùng bạn: Button outline cao 52 + chip "tối đa 4"; đang tạo phòng → vòng quay + "Đang tạo phòng…", `aria-busy`, khoá nút. Rê/chạm nút này thì tải trước chunk kết nối (ADR 0021).
+- Ván đang dở: thẻ giấy cao 52 trên điện thoại (ảnh thu nhỏ bảng 36 px, nhãn sun "Ván đang dở" dán đè lên mép trên thẻ, để nút Chơi cùng bạn vẫn trong màn hình đầu 390 × 844) / 88 trên máy tính (ảnh 52 px, nhãn trong thẻ); "Killer · Khó", "08:12 · còn 40 ô", nút Tiếp tục (Button secondary). Bắt đầu ván mới đè lên ván dở (một bản lưu trên máy).
+- Mã phòng: thẻ giấy một hàng (nhãn "Có mã phòng?" + `JoinRoomForm` sẵn có, prop `error`). Mã sai: ô `aria-invalid` + viền `border-destructive` (giữ cả lúc focus, vòng focus đỏ), dòng lỗi `text-destructive` dưới ô (`role="alert"`, nối bằng `aria-describedby`), chữ lấy từ `coop.errors.*`; gõ lại mã thì ẩn.
+- Thống kê (đăng nhập): một khung phấn 56 px chia 3 ô số (ván đã giải · ngày chơi liền · ván chơi chung), vạch chia nét đứt. Đang tải: 3 ô khung xương. Khách: khung nét đứt "Đăng nhập để lưu kỷ lục và thống kê trên mọi máy." + nút phấn Đăng nhập.
+
+**Màn chơi** (ArcadeShell `fill`)
+
+- Điện thoại: thanh shell (nút Arcade chỉ biểu tượng + 5 nút bật/tắt) → hàng đầu game cao 44: nút quay lại, dòng nhỏ "Killer · Khó" + h1 "Sudoku", `RoomChip` (chỉ avatar), đồng hồ phấn, nút Cách chơi → **bảng** + dòng trạng thái (✗ 1 lỗi · Còn 40 ô · chấm màu + tên bạn cùng phòng) canh giữa phần còn lại → **công cụ** (4 khi chơi một mình, 3 khi chơi chung vì không có Hoàn tác) → **phím số** sát đáy (vùng ngón cái). Phần nội dung cao khoảng 715 px nên vừa màn Safari 390 × 844 còn thanh địa chỉ.
+- Máy tính: hàng đầu game có thêm "· chơi cùng bạn" và mã phòng trên chip. Bảng bên trái, cột phải 380 px: khung thống kê (lỗi · gợi ý đã dùng · ô trống) → công cụ (cao 72) → phím số 3 × 3 (cao 84) → thẻ người chơi (avatar, tên, đang ở ô nào, số ô đã điền).
+- Cỡ bảng = min(bề ngang, chiều cao còn lại); ô vuông nguyên px.
+
+| | Ô | Bảng (+ viền 3,5) | Số | Ghi chú | Tổng lồng | Lùi nét lồng | Chấm bạn | Phím số | Công cụ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Điện thoại 390 | 38 | 349 | 24 (Killer 22) | 10 (9) | 9,5 | 3 | 10 | 5 + 4, cao 64 | 4 × 60 |
+| Máy tính 1280 × 800 | 68 (tối đa 76) | 619 | 40 (38) | 15 (14) | 13 | 5 | 12 | 3 × 3, cao 84 | 4 × 72 |
+
+**Ô** (D2 trên canvas; nền ưu tiên: chọn > sai > cùng số > cùng hàng/cột/khối). Tương phản đã đo trên trình duyệt (sáng / tối, mọi tổ hợp trạng thái ô): chữ nhỏ (ghi chú, tổng lồng) và số sai ≥ 4,5:1; số cho sẵn ≥ 8:1; số đã điền `text-highlight` tối ≥ 4,8:1, sáng 3,3–4,0:1 (giới hạn của token trên giấy, chữ lớn đậm ≥ 3:1).
+
+| Trạng thái | Class | Dấu hiệu không phải màu |
+| --- | --- | --- |
+| Ô thường | `bg-card` | — |
+| Cùng hàng, cột, khối với ô chọn (Killer: cả lồng của ô chọn) | `bg-card-foreground/8 dark:bg-card-foreground/6` | — |
+| Cùng số với ô chọn | `bg-ring/20` | Số giống nhau |
+| Đang chọn (mình) | `bg-primary/40 dark:bg-primary/15` + viền trong 2,5 px `card-foreground` (`inset box-shadow`). Ô chọn có số sai: không tô nền, chỉ viền | Viền |
+| Số cho sẵn | `text-card-foreground` `font-display` 800 | Đậm hơn |
+| Số đã điền (đúng thì bị khoá) | `text-highlight` 700 (chữ lớn, ≥ 3:1) | — |
+| Số người khác điền (chơi chung, theo `by[cell]`) | Chữ vẫn `text-highlight`; thêm vạch dưới số 4 / 5 px, rộng 40 %, màu ghế (inline style), viền ink 1 px | Vạch. Không tô chữ bằng màu ghế: màu ghế pastel trên giấy chỉ khoảng 1,8:1 |
+| Số sai | Nền thẻ trơn (kể cả khi đang chọn / cùng hàng: `text-destructive` chỉ đạt 4,5:1 trên nền trơn) + `text-destructive` + `decoration-wavy` 1,5 px, cách 3 px (Killer 1 px, khỏi đè nét lồng); rung nhẹ một lần khi vừa điền | Gạch lượn sóng |
+| Ghi chú | Lưới 3 × 3, `text-muted-foreground` 600 (≥ 4,7:1 trên mọi nền ô); số trùng số đang chọn: `bg-ring/25` + `text-card-foreground` 800 | Đậm |
+| Bạn đang chọn | Viền trong 3 px màu ghế (inline style) + chấm 10 / 12 px viền ink 2 px ở góc trên phải | Chấm; máy tính thêm nhãn tên trên ô, mờ sau 2 s |
+| Bạn và mình cùng ô | Viền mình 2,5 px bên trong, viền bạn tới 5,5 px bên ngoài | — |
+
+- Vạch: ô 1 px `card-foreground/15`, khối 2,5 px (máy tính 3) `card-foreground/80`; khung ngoài `border-sticker` 3,5 + `shadow-sticker-sm`, bo 14 (máy tính 18). Vẽ vạch bằng một `<svg>` phủ, `pointer-events-none`.
+- **Lồng Killer**: một `<svg>` phủ cả bảng vẽ mọi lồng (đường khép kín lùi vào 3 / 5 px, nét 1,5 px `card-foreground/55`, đứt 4 3 / 6 4). Tổng ở góc trên trái ô đầu của lồng (`font-display` 800, 9,5 / 13 px, `card-foreground`), đặt thẳng trên nền ô (nền ô đổi theo trạng thái nên không có miếng nền riêng); đoạn nét đứt chạy qua tổng bị đục bằng `<mask>`. Trong Killer, số đặt ở 56 % chiều cao ô và ghi chú bắt đầu từ 30 % (điện thoại 32 %) để không đè lên tổng. Killer không có số cho sẵn.
+- Con trỏ trực tiếp: `CursorLayer` sẵn có. Ghi chú là của riêng từng người (ADR 0021), không hiện ghi chú của bạn.
+
+**Phím số, công cụ**
+
+- Phím số: nút giấy (`bg-card`, viền `sticker` 3, `shadow-sticker-sm`, bo 16), số display 30 / 40, số còn lại ở góc dưới phải 11 / 13 px `text-muted-foreground`. Đủ 9: mờ 42 % + ✓ `text-highlight`, khoá bấm. Bật ghi chú: phím `bg-muted`, số nhỏ (22 / 30) `text-muted-foreground`, bút chì 12 px ở góc trên trái. Điện thoại 5 + 4 trên lưới 10 cột (hàng dưới lệch nửa phím cho cân).
+- Công cụ: Hoàn tác (chỉ chơi một mình), Xoá, Ghi chú, Gợi ý; nút phấn (icon 22 / 24 + nhãn 12 / 13), lưới 4 cột (chơi chung 3). Ghi chú bật: chuyển sang nhãn dán `bg-primary` + `aria-pressed`, nhãn nhỏ "Bật" / "Tắt" ở góc. Gợi ý không giới hạn, không có huy hiệu (số lần dùng hiện ở khung thống kê và màn thắng); chỉ khoá khi đang nối phòng. Xoá và điền không tác dụng trên ô đã đúng (khoá).
+- Phím tắt máy tính: 1–9 điền, Shift + số hoặc N bật ghi chú, Backspace / Delete / 0 xoá, Ctrl + Z hoàn tác, mũi tên di chuyển, H gợi ý. Màn chọn máy tính in dòng phím tắt.
+
+**Trạng thái**
+
+| Trạng thái | Cách hiện |
+| --- | --- |
+| Đang nối phòng | Bảng vẽ ngay từ seed (chưa có số của người khác); chip phòng quay vòng, chỉ avatar mình; dải `bg-primary` "Đang nối phòng… Bạn cứ xem bảng và ghi chú trước." (giống dải đang nối lại của Phá Án) ở chỗ dòng trạng thái (máy tính: chỗ khung thống kê); phím điền mờ 42 % và khoá, chọn ô + ghi chú vẫn dùng được; Gợi ý khoá. Dải co giãn theo chữ (tiếng Anh có thể 2 dòng), bảng nhường chỗ, không đè. F5 trong phòng: đồng hồ "--:--" tới khi có giờ mở ván của phòng. Mang ván một mình sang phòng: kèm tiến độ, thời gian, số lỗi, số gợi ý; chỉ tính một lần chơi |
+| Lỗi vào phòng | Thẻ giấy `role="alert"` thay chỗ công cụ + phím số: biểu tượng mất mạng trên nền pink, "Không vào được phòng K7PX" + lý do từ `coop.errors.*`, dòng "Bảng và các số bạn đã điền vẫn còn trên máy này.", nút Thử lại (mặc định) + Chơi một mình (outline). Bảng vẫn hiện, không còn chip phòng. Rớt mạng quá 50 s (khung giữ ghế 45 s + 5 s) thì thôi nối lại, hiện thẻ này. Thử lại sau khi mất phòng: vào lại mã cũ; phòng đã đóng thì mở phòng mới mang bảng hiện tại (tiến độ, thời gian, lỗi, gợi ý) và báo mã mới bằng toast |
+| Thắng | Thẻ mint thay chỗ công cụ + phím số: `SolvedArt`, nhãn "Kỷ lục mới", "Giải xong!" / "Cả nhóm giải xong!", chế độ · thời gian · lỗi · gợi ý. Chơi chung: thanh số ô mỗi người điền theo màu ghế; một mình: 3 ô thời gian · lỗi · gợi ý, dòng phụ "kỷ lục cũ 11:20". Nút Ván mới + Màn chọn. Bảng đủ 81 số, không tô chọn |
+| Trống / khách | Màn chọn: ẩn Ván đang dở và thống kê, độ khó ghi "Chưa giải", hiện dòng mời đăng nhập |
+
+**Chuyển động** (đều `motion-safe:`; giảm chuyển động chỉ còn mờ dần ≤ 400 ms): đổi nền ô khi chọn 120 ms `ease-out`; số mới điền nảy 0,9 → 1 trong 160 ms `ease-pop`; số sai rung nhẹ một lần (±2 px, 180 ms); ô gợi ý nháy nền `primary` một lần (300 ms); thẻ thắng trượt lên 240 ms `ease-settle`, rồi hiệu ứng của `SolvedArt`.
+
+**Trợ năng**: bảng là nhóm 81 nút (`role="group"`, `aria-label` "Bảng Sudoku 9 × 9"), roving tabindex, mũi tên di chuyển. Nhãn ô ví dụ "Hàng 5, cột 7: 5, sai, lồng tổng 18, Lan đang chọn"; ô trống có ghi chú thì đọc "ghi chú 1 5 8". Phím số "Điền số 5, còn 3" / "Ghi chú số 5, còn 3". Lỗi mới và thắng báo qua `aria-live="polite"`. Mọi vùng chạm ≥ 44 px (ô 38 px trên điện thoại là ngoại lệ của lưới, giống mọi app Sudoku: chọn ô có thể đi bằng mũi tên và đọc màn hình).
+
+**Khoá chữ đề xuất** (`apps/web/src/arcade/i18n/vi.ts` rồi `en.ts`; dùng lại `coop.join.*`, `coop.errors.*`, `shell.*`)
+
+| Khoá | Câu chữ |
+| --- | --- |
+| `games.sudoku.name` / `.desc` | Sudoku / Điền 1–9 không trùng hàng, cột, khối. Cổ điển hoặc Killer, chơi cùng bạn thấy con trỏ của nhau. |
+| `sudoku.title` / `.subtitle` | Sudoku / Cổ điển và Killer, 4 độ khó. Chơi một mình hoặc cùng bạn, thấy con trỏ của nhau. |
+| `sudoku.mode.label`, `.classic`, `.classicDesc`, `.killer`, `.killerDesc` | Chế độ · Cổ điển · Mỗi hàng, cột và khối 3×3 đều có đủ 1–9. · Killer · Thêm lồng nét đứt: số trong lồng cộng đúng tổng ở góc. |
+| `sudoku.difficulty.label`, `.easy`, `.medium`, `.hard`, `.expert` | Độ khó · Dễ · Vừa · Khó · Chuyên gia |
+| `sudoku.record`, `sudoku.unsolved` | Kỷ lục {{time}} · {{count}} ván · Chưa giải |
+| `sudoku.play`, `sudoku.coop.create`, `.max`, `.creating`, `.haveCode` | Chơi {{mode}} · {{difficulty}} · Chơi cùng bạn · tối đa 4 · Đang tạo phòng… · Có mã phòng? |
+| `sudoku.resume.tag`, `.meta`, `.continue` | Ván đang dở · {{time}} · còn {{count}} ô · Tiếp tục |
+| `sudoku.stats.label`, `.solved`, `.streak`, `.streakLabel`, `.coop`, `.signIn`, `.signInAction` | Thống kê của bạn · ván đã giải · {{count}} ngày · chơi liền · ván chơi chung · Đăng nhập để lưu kỷ lục và thống kê trên mọi máy. · Đăng nhập |
+| `sudoku.howTo.title`, `.intro`, `.row`, `.column`, `.box`, `.killerSum`, `.killerUnique`, `.controls`, `.ok` | Cách chơi Sudoku · Điền kín bảng 9×9. Mỗi bảng chỉ có một lời giải. · Mỗi hàng có đủ số 1–9, không số nào lặp lại. · Mỗi cột cũng có đủ 1–9, không lặp. · Mỗi khối 3×3 (viền đậm) cũng có đủ 1–9. · Killer: các số trong một lồng nét đứt cộng lại bằng số nhỏ ở góc lồng. · Killer: trong một lồng không có số nào lặp lại. · Chạm một ô rồi chạm số để điền. Bật Ghi chú để viết số nhỏ bằng bút chì. Máy tính: gõ 1–9, Shift + số để ghi chú, mũi tên để di chuyển, Ctrl + Z để hoàn tác. · Đã hiểu |
+| `sudoku.tools.undo`, `.erase`, `.notes`, `.on`, `.off`, `.hint` | Hoàn tác · Xoá · Ghi chú · Bật · Tắt · Gợi ý |
+| `sudoku.mistakes`, `.left`, `.emptyCells`, `.hintsUsed`, `.shortcuts` | {{count}} lỗi · Còn {{count}} ô · ô trống · gợi ý · Phím tắt |
+| `sudoku.key`, `sudoku.keyNote` | Điền số {{n}}, còn {{left}} · Ghi chú số {{n}}, còn {{left}} |
+| `sudoku.board`, `sudoku.cell.label`, `.empty`, `.given`, `.wrong`, `.notes`, `.cage`, `.peer` | Bảng Sudoku 9 × 9 · Hàng {{row}}, cột {{col}} · trống · cho sẵn · sai · ghi chú {{list}} · lồng tổng {{sum}} · {{name}} đang chọn |
+| `sudoku.connecting` | Đang nối phòng… Bạn cứ xem bảng và ghi chú trước. |
+| `sudoku.error.title`, `.kept`, `.retry`, `.solo` | Không vào được phòng {{code}} · Bảng và các số bạn đã điền vẫn còn trên máy này. · Thử lại · Chơi một mình |
+| `sudoku.win.solo`, `.team`, `.newRecord`, `.time`, `.mistakes`, `.hints`, `.oldRecord`, `.cells`, `.again`, `.select` | Giải xong! · Cả nhóm giải xong! · Kỷ lục mới · thời gian · lỗi · gợi ý · kỷ lục cũ {{time}} · {{count}} ô · Ván mới · Màn chọn |
+
 ## 7. Đa ngôn ngữ & nội dung
 
 - Mọi chữ qua `t()`: khoá thêm vào `apps/web/src/i18n/locales/vi.ts` trước, rồi `en.ts`. Tên/cách chơi minigame ở `apps/web/src/games/<id>/locales.ts`.
@@ -1068,5 +1175,6 @@ Chưa có artboard (code làm trước, 2026-11-21). Thay vòng xoay "Đang tả
 | 1.11 | 2026-11-20 | Mục 6.8: phòng chờ luôn hiện đủ 12 ô (bố cục gọn) cho mọi số người, thay cho 8 ô tới 7 người; máy tính 6 × 2 (có cột chat: 4 × 3), điện thoại 2 × 6 | [CR-018](../00-tracking/change-requests.md#cr-018) |
 | 1.12 | 2026-11-20 | Mục 6.8: phòng chờ máy tính luôn 4 cột × 3 hàng (ô rộng hơn, chừa chỗ cho thú động theo phụ kiện), hàng cố định 136 px để mở bảng chọn mức bot không xô lệch, điện thoại giữ 2 × 6; màn lớn (vùng trình duyệt ≥ 1500 × 1020 px) dùng thẻ to cao 148 | [CR-018](../00-tracking/change-requests.md#cr-018) |
 | 1.13 | 2026-11-21 | Mục 6.13 mới: thanh tải trên đầu trang + khung xương (`TopLoadingBar`, `ScreenSkeleton`, `Skeleton tone`), sửa tràn màn Tài khoản; mục 6.12: Tủ đồ gộp vào Hồ sơ (2 tab, URL `/profile/accessories`, link cũ); mục 6.11: danh sách 30 game có hình động; bản đồ màn hình, S3, S11, S20, mục 5 Component. Chưa vẽ artboard cho 3 thay đổi này | [CR-025](../00-tracking/change-requests.md#cr-025), [CR-026](../00-tracking/change-requests.md#cr-026), [CR-021](../00-tracking/change-requests.md#cr-021) |
+| 1.14 | 2026-12-04 | Canvas mới "Brain Rizz — Arcade", trang Sudoku (14 artboard: màn chọn, màn chơi Cổ điển/Killer một mình và chơi chung, đang nối phòng, lỗi, thắng, bộ hình, đặc tả ô); mục 6.14; mục 3 thêm dòng Sudoku; bộ hình `SudokuPoster`, `SudokuBanner`, `ClassicRuleArt`, `KillerRuleArt`, `SolvedArt` | [CR-030](../00-tracking/change-requests.md#cr-030) |
 
 [← Sản phẩm](README.md) · [Mục lục tài liệu](../README.md)

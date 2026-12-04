@@ -15,5 +15,6 @@ Làm gì, cho ai, vì sao, chơi thế nào, khi nào xong. Đọc theo thứ t�
 | [gacha-pets-unlocks.md](gacha-pets-unlocks.md) | Lập kế hoạch + làm | Đã duyệt (CR-023, CR-024), đang làm: phấn, máy quay phụ kiện, tủ đồ, 6 bạn đồng hành mở khoá theo thành tích |
 | [practice-favorites-howto-routes.md](practice-favorites-howto-routes.md) | Lập kế hoạch + làm | Đã duyệt + đã làm (CR-020, CR-021, CR-022): game yêu thích, hướng dẫn động, tách URL |
 | [admin-console.md](admin-console.md) | Lập kế hoạch + làm | Đã duyệt (CR-017, CR-018, CR-019), đang làm: trang quản trị, phòng 12 người, trống quay dọc; hợp đồng shared / server / Supabase / web, chia việc |
+| [arcade-sudoku.md](arcade-sudoku.md) | Thiết kế | Đặc tả game Arcade Sudoku (CR-030): Cổ điển + Killer, 4 độ khó theo kỹ thuật, kho đề + biến đổi theo seed, chơi chung, ghi chú cho FE |
 
 [← Mục lục tài liệu](../README.md)
