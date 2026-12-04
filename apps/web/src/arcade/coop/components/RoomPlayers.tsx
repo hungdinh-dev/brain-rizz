@@ -51,7 +51,11 @@ interface RoomPlayersProps {
   className?: string;
 }
 
-/** Danh sách người trong phòng: avatar + vòng màu con trỏ, tên, (bạn), vương miện chủ phòng, mất kết nối. */
+/**
+ * Danh sách người trong phòng: avatar + vòng màu con trỏ, tên, (bạn), vương miện chủ phòng, mất kết nối.
+ * Tên `truncate` có `py-[0.4em] -my-[0.4em]`: nới khung cắt cho dấu chồng tiếng Việt (Ữ, ễ…), bố cục
+ * không đổi.
+ */
 export function RoomPlayers({ players, selfId, hostId, className }: RoomPlayersProps) {
   const { t } = useTranslation("arcade");
   return (
@@ -61,7 +65,7 @@ export function RoomPlayers({ players, selfId, hostId, className }: RoomPlayersP
           <SeatAvatar player={p} className="size-9" />
           <span className="flex min-w-0 flex-1 flex-col leading-tight">
             <span className="flex min-w-0 items-center gap-1.5 font-display text-base font-extrabold">
-              <span className="truncate">{p.name}</span>
+              <span className="-my-[0.4em] truncate py-[0.4em]">{p.name}</span>
               {id === selfId && (
                 <span className="shrink-0 font-sans text-xs font-semibold text-muted-foreground">
                   {t("coop.you")}

@@ -1,0 +1,10 @@
+/*
+ * CSS của trang Brain Rizz (`index.html` → `src/main.tsx`): đúng `globals.css` nhưng Tailwind KHÔNG
+ * quét khu Arcade. Mỗi trang Arcade là trang riêng và nạp `globals.css` đầy đủ (`arcade/shell/boot.tsx`),
+ * nên class chỉ dùng trong Arcade (Sudoku, Phá Án…) không làm nặng CSS đầu của Brain Rizz.
+ * Token, biến thể, keyframes vẫn sửa ở `globals.css` (hai trang dùng chung).
+ */
+@import "./globals.css";
+
+@source not "../arcade";
+@source not "../../arcade";

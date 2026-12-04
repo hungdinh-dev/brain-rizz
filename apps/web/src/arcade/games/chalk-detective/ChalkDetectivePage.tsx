@@ -12,7 +12,7 @@ import {
   joinArcadeRoom,
   leaveArcadeRoom,
   NameDialog,
-  preloadArcadeRoom,
+  prepareArcadeRoom,
   RoomChip,
   RoomDialog,
   readInviteCode,
@@ -379,8 +379,8 @@ export function ChalkDetectivePage() {
       aria-label={t("coop.playAria")}
       title={t("coop.play")}
       disabled={busy !== null}
-      onPointerEnter={preloadArcadeRoom}
-      onFocus={preloadArcadeRoom}
+      onPointerEnter={prepareArcadeRoom}
+      onFocus={prepareArcadeRoom}
       onClick={() => createRoom(caseId)}
     >
       {busy === "create" ? (

@@ -76,4 +76,20 @@ export const STORAGE_KEYS = {
    * `<game>:<mã phòng>:<giờ mở ván>`, giữ 50 khoá): F5 rồi nối lại cùng ván không tính thêm.
    */
   arcadeCountedPlays: "brain-rizz:arcade:counted-plays",
+  /**
+   * sessionStorage: giờ (`Date.now()`, chuỗi số) lần cuối trang Arcade gọi `/healthz` để đánh thức
+   * game server sớm (ADR 0021 mục 5); chung cho mọi trang Arcade trong tab, tối đa một lần mỗi 5 phút.
+   */
+  arcadeWarmup: "brain-rizz:arcade:warmup",
+  /**
+   * Arcade · Sudoku (CR-030, JSON): kỷ lục + số lần giải theo chế độ × độ khó, ván dở RIÊNG của từng
+   * tổ hợp chế độ × độ khó (gồm ghi chú bút chì), lựa chọn lần trước trên màn chọn.
+   */
+  arcadeSudoku: "brain-rizz:arcade:sudoku",
+  /**
+   * sessionStorage: ván Sudoku chơi chung đang ở (CR-030, ADR 0021 mục 4, JSON `{ code, mode,
+   * difficulty, seed, notes }`): ghi chú bút chì của riêng máy này + tham số ván để F5 vẽ bảng ngay
+   * trong lúc nối lại phòng.
+   */
+  arcadeSudokuCoop: "brain-rizz:arcade:sudoku-coop",
 } as const;

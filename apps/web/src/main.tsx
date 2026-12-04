@@ -6,7 +6,8 @@ import { currentProfile } from "@/lib/profile";
 import "@/i18n";
 import { initNav } from "@/stores/nav.store";
 import "@/stores/theme.store";
-import "@/styles/globals.css";
+// CSS riêng của Brain Rizz: globals.css trừ class của khu Arcade (trang Arcade nạp globals.css đầy đủ).
+import "@/styles/app.css";
 
 // Màn theo đường dẫn + Back/Forward (CR-022). Link sâu vào màn cần hồ sơ khi chưa có tên → qua màn
 // chọn bạn đồng hành trước.

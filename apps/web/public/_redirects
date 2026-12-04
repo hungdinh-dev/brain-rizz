@@ -1,5 +1,7 @@
 /arcade  /arcade/  301
 /arcade/chalk-detective  /arcade/chalk-detective/  301
 /arcade/chalk-detective/*  /arcade/chalk-detective/index.html  200
+/arcade/sudoku  /arcade/sudoku/  301
+/arcade/sudoku/*  /arcade/sudoku/index.html  200
 /arcade/*  /arcade/index.html  200
 /*    /index.html   200

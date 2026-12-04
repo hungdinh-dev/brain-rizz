@@ -1,0 +1,57 @@
+/*
+ * Hiệu ứng ô Sudoku (CR-030, ui-ux 6.14 "Chuyển động"). Tải cùng chunk trang Sudoku.
+ *
+ * Lớp có hoạt ảnh mang tiền tố `fx-` nên khối giảm chuyển động cuối `styles/characters.css` tắt được
+ * (máy báo giảm chuyển động, trừ khi nút Hiệu ứng "Luôn bật"); component cũng không gắn các lớp này
+ * khi `useReducedMotion()` (khi đó chỉ còn đổi nền ô).
+ */
+
+/* Số mới điền nảy 0,9 → 1 trong 160 ms */
+.fx-sudoku-pop {
+  animation: fx-sudoku-pop 160ms var(--ease-pop) both;
+}
+/* Số sai rung nhẹ một lần (±2 px, 180 ms) */
+.fx-sudoku-shake {
+  animation: fx-sudoku-shake 180ms ease-in-out both;
+}
+/* Ô gợi ý nháy nền primary một lần (300 ms) */
+.fx-sudoku-flash {
+  animation: fx-sudoku-flash 300ms ease-out both;
+}
+/* Thẻ thắng trượt lên 240 ms */
+.fx-sudoku-rise {
+  animation: fx-sudoku-rise 240ms var(--ease-settle) both;
+}
+
+@keyframes fx-sudoku-pop {
+  from {
+    transform: scale(0.9);
+  }
+}
+@keyframes fx-sudoku-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -2px 0;
+  }
+  75% {
+    translate: 2px 0;
+  }
+}
+/* Lớp phủ `bg-primary` trên ô: hiện rõ rồi tan */
+@keyframes fx-sudoku-flash {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fx-sudoku-rise {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}

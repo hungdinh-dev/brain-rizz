@@ -1,5 +1,6 @@
 import {
   ARCADE_JOIN_ERRORS,
+  ARCADE_RECONNECT_WINDOW_S,
   ARCADE_ROOM_NAME,
   ArcadeClientMessage,
   type ArcadeCursorHidePayload,
@@ -7,6 +8,9 @@ import {
   type ArcadeCursorPayload,
   type ArcadeErrorPayload,
   type ArcadeEventPayload,
+  type ArcadeFocusInput,
+  type ArcadeFocusPayload,
+  ArcadeFocusSchema,
   type ArcadeJoinOptions,
   type ArcadePongPayload,
   ArcadeServerMessage,
@@ -17,10 +21,11 @@ import {
 import { type CharacterId, type ClockSample, estimateClock } from "@brain-rizz/shared";
 import { Client, type Room } from "@colyseus/sdk";
 import { STORAGE_KEYS, safeSession } from "@/lib/storage";
-import { hasStoredSession, loadSupabase, SUPABASE_CONFIGURED } from "@/lib/supabase";
 import { closeRoom, stopFailedReconnect } from "@/net/room-close";
 import { SERVER_URL } from "@/net/server-url";
 import { cursorBus } from "./cursor-bus";
+import { focusBus } from "./focus-bus";
+import { restartFocus } from "./focus-sender";
 import {
   ArcadeJoinError,
   type ArcadeJoinFailure,
@@ -29,6 +34,7 @@ import {
   resetArcadeRoom,
   useArcadeRoom,
 } from "./room-store";
+import { arcadeSessionToken } from "./session-token";
 
 /**
  * Lớp kết nối phòng chơi chung Arcade (ADR 0020, CR-029) — chunk TẢI LƯỜI: kéo theo Colyseus SDK
@@ -36,8 +42,9 @@ import {
  * diện không gọi file này trực tiếp mà đọc `useArcadeRoom` và gọi hàm ở `./index.ts`.
  *
  * Mỗi lúc chỉ một phòng Arcade. Rời phòng = gửi LEAVE rồi tự đóng (`closeRoom`, ADR 0018). Rớt mạng
- * thì SDK tự nối lại (server giữ chỗ 45 s); tải lại trang thì nối lại bằng token trong
+ * thì SDK tự nối lại (server giữ chỗ 45 s; quá 50 s chưa nối lại thì báo mất phòng); tải lại trang thì nối lại bằng token trong
  * sessionStorage (`resumeRoom`). Thống kê chơi chung do server ghi, ở đây không gọi Supabase RPC.
+ * Con trỏ (`cursor-bus`) và ô đang chọn (`focus-bus`, `focus-sender`) là tin tạm, không vào state.
  */
 
 const client = new Client(SERVER_URL);
@@ -47,51 +54,28 @@ let attempt = 0;
 /** `version` đã đọc lần cuối (chỉ parse `snapshot` khi đổi). */
 let lastVersion = -1;
 let pendingTimer: ReturnType<typeof setTimeout> | undefined;
+/** Đồng hồ canh từ lần rớt mạng đầu (`RECONNECT_GIVE_UP_MS`); `undefined` = không canh. */
+let giveUpTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Chờ phiên Supabase tối đa ngần này (ms) rồi vào phòng không token (vẫn chơi được), như phòng party. */
-const TOKEN_WAIT_MS = 3_000;
+function stopGiveUp() {
+  clearTimeout(giveUpTimer);
+  giveUpTimer = undefined;
+}
+
 /** Lệnh gửi đi mà server không đổi gì (vd. gạch ô đã gạch) thì sau ngần này thôi báo "đang gửi". */
 const PENDING_MAX_MS = 2_500;
+
+/**
+ * Rớt mạng quá ngần này mà chưa nối lại được thì coi như mất phòng. SDK tự thử tới 15 lần (~55 s),
+ * lâu hơn khung server giữ ghế (`ARCADE_RECONNECT_WINDOW_S`): quá khung đó ghế đã bị bỏ, thử tiếp chỉ
+ * bắt người chơi chờ "đang nối lại" vô ích. Cộng 5 s cho lần thử đang chạy dở.
+ */
+export const RECONNECT_GIVE_UP_MS = (ARCADE_RECONNECT_WINDOW_S + 5) * 1000;
 
 interface Seat {
   gameId: string;
   name: string;
   character: CharacterId;
-}
-
-// ---------------------------------------------------------------- token phiên
-
-function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const id = setTimeout(() => reject(new Error("timeout")), ms);
-    promise.then(
-      (v) => {
-        clearTimeout(id);
-        resolve(v);
-      },
-      (e: unknown) => {
-        clearTimeout(id);
-        reject(e);
-      },
-    );
-  });
-}
-
-/**
- * Token phiên Supabase ĐANG CÓ trên máy (khách hoặc Google) để server biết tài khoản: ghi thống kê
- * chơi chung, cho dùng thú đã mở khoá. Không tạo phiên khách mới (trang Arcade không ép tạo tài
- * khoản); chưa đăng nhập, lỗi hoặc chậm quá → vào phòng không token.
- */
-async function sessionToken(): Promise<string | undefined> {
-  if (!SUPABASE_CONFIGURED || !hasStoredSession()) return undefined;
-  try {
-    const sb = await withTimeout(loadSupabase(), TOKEN_WAIT_MS);
-    if (!sb) return undefined;
-    const { data } = await withTimeout(sb.auth.getSession(), TOKEN_WAIT_MS);
-    return data.session?.access_token ?? undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 // ---------------------------------------------------------------- lỗi vào phòng
@@ -157,7 +141,9 @@ function dropCurrent() {
   room = null;
   lastVersion = -1;
   clearTimeout(pendingTimer);
+  stopGiveUp();
   cursorBus.clear();
+  focusBus.clear();
   if (r) closeRoom(r);
 }
 
@@ -200,13 +186,20 @@ function joinOptions(seat: Seat, accessToken: string | undefined): ArcadeJoinOpt
   };
 }
 
-/** Tạo phòng và mở ván ngay với `params` (vd. `{ caseId }`). Trả mã phòng. */
-export async function createRoom(seat: Seat, params: unknown): Promise<string> {
+/**
+ * Tạo phòng và mở ván ngay với `params` (vd. `{ caseId }`). Trả mã phòng. `token`: lời gọi lấy token
+ * phiên đã bắt đầu từ trước (`room-api` gọi song song với tải chunk này); không truyền thì lấy ở đây.
+ */
+export async function createRoom(
+  seat: Seat,
+  params: unknown,
+  token: Promise<string | undefined> = arcadeSessionToken(),
+): Promise<string> {
   const seq = begin(null);
   try {
-    const token = await sessionToken();
+    const accessToken = await token;
     if (seq !== attempt) throw new ArcadeJoinError("cancelled");
-    const r = await client.create(ARCADE_ROOM_NAME, { ...joinOptions(seat, token), params });
+    const r = await client.create(ARCADE_ROOM_NAME, { ...joinOptions(seat, accessToken), params });
     if (stale(seq, r)) throw new ArcadeJoinError("cancelled");
     attach(r);
     return r.roomId;
@@ -215,13 +208,17 @@ export async function createRoom(seat: Seat, params: unknown): Promise<string> {
   }
 }
 
-/** Vào phòng bằng mã. Mã của phòng party / game khác → `wrong-game`. */
-export async function joinRoom(code: string, seat: Seat): Promise<void> {
+/** Vào phòng bằng mã. Mã của phòng party / game khác → `wrong-game`. `token`: như `createRoom`. */
+export async function joinRoom(
+  code: string,
+  seat: Seat,
+  token: Promise<string | undefined> = arcadeSessionToken(),
+): Promise<void> {
   const seq = begin(code);
   try {
-    const token = await sessionToken();
+    const accessToken = await token;
     if (seq !== attempt) throw new ArcadeJoinError("cancelled");
-    const r = await client.joinById(code, joinOptions(seat, token));
+    const r = await client.joinById(code, joinOptions(seat, accessToken));
     if (stale(seq, r)) throw new ArcadeJoinError("cancelled");
     // Server party cũng từ chối tuỳ chọn có `gameId`, nhưng kiểm thêm loại phòng cho chắc.
     if (r.name !== ARCADE_ROOM_NAME) {
@@ -313,6 +310,18 @@ export function sendCursorHide() {
   sendable()?.send(ArcadeClientMessage.CursorHide, {});
 }
 
+/**
+ * Ô đang chọn của mình (`focus-sender` gọi, đã gộp / bỏ trùng). `false` khi chưa gửi được (chưa ở
+ * phòng, đang nối lại): `focus-sender` giữ giá trị và gửi lại lúc vào / nối lại.
+ */
+export function sendFocus(target: string | null): boolean {
+  const r = sendable();
+  if (!r) return false;
+  const payload: ArcadeFocusInput = { target };
+  r.send(ArcadeClientMessage.Focus, payload);
+  return true;
+}
+
 // ---------------------------------------------------------------- gắn phòng
 
 function whileCurrent<A extends unknown[]>(r: Room, handler: (...args: A) => void) {
@@ -322,12 +331,15 @@ function whileCurrent<A extends unknown[]>(r: Room, handler: (...args: A) => voi
 }
 
 function readState(view: ArcadeStateView): Partial<ArcadeRoomState> {
+  const players = view.players ?? {};
   const patch: Partial<ArcadeRoomState> = {
     gameId: view.gameId,
     phase: view.phase,
     hostId: view.hostId,
-    players: view.players ?? {},
+    players,
   };
+  // Người đã rời phòng: bỏ ô họ đang chọn (server cũng gửi `focus null`, đây là lưới an toàn).
+  focusBus.retain(Object.keys(players));
   if (view.version !== lastVersion) {
     lastVersion = view.version;
     let game: unknown = null;
@@ -376,6 +388,14 @@ function attach(r: Room) {
     }),
   );
   r.onMessage(
+    ArcadeServerMessage.Focus,
+    whileCurrent(r, (msg: ArcadeFocusPayload) => {
+      if (!msg || typeof msg.id !== "string" || msg.id === r.sessionId) return;
+      const parsed = ArcadeFocusSchema.safeParse({ target: msg.target });
+      if (parsed.success) focusBus.set(msg.id, parsed.data.target);
+    }),
+  );
+  r.onMessage(
     ArcadeServerMessage.Event,
     whileCurrent(r, (event: ArcadeEventPayload) => {
       if (event && typeof event.kind === "string") emitArcadeSignal({ type: "event", event });
@@ -392,35 +412,59 @@ function attach(r: Room) {
 
   r.onMessage(ArcadeServerMessage.Pong, whileCurrent(r, onPong));
   syncClock(r);
+  // Phòng mới chưa biết mình chọn gì: gửi lại ô đang chọn (nếu có).
+  restartFocus(sendFocus);
 
   r.onError((code: number | undefined) => stopFailedReconnect(r, code));
   r.onDrop(
     whileCurrent(r, () => {
       cursorBus.clear();
+      // Server gửi lại toàn bộ ô người khác đang chọn khi nối lại.
+      focusBus.clear();
       useArcadeRoom.setState({ status: "reconnecting" });
+      // SDK gọi onDrop ở MỖI lần thử nối lại thất bại: chỉ hẹn giờ ở lần rớt đầu, không đặt lại.
+      giveUpTimer ??= setTimeout(() => giveUp(r), RECONNECT_GIVE_UP_MS);
     }),
   );
   r.onReconnect(
     whileCurrent(r, () => {
+      stopGiveUp();
       storeToken(r);
       useArcadeRoom.setState({ status: "online" });
       syncClock(r);
+      // Server đã xoá ô đang chọn của mình lúc rớt mạng: gửi lại.
+      restartFocus(sendFocus);
     }),
   );
   // Phòng đóng ngoài ý muốn (server khởi động lại, hết 45 s giữ chỗ, nối lại thất bại). `leaveRoom`
   // bỏ `room` trước nên tự rời không tới đây.
-  r.onLeave(
-    whileCurrent(r, () => {
-      const code = r.roomId;
-      room = null;
-      lastVersion = -1;
-      clearTimeout(pendingTimer);
-      clearToken();
-      cursorBus.clear();
-      resetArcadeRoom();
-      emitArcadeSignal({ type: "lost", code });
-    }),
-  );
+  r.onLeave(whileCurrent(r, () => lose(r)));
+}
+
+/** Mất phòng `r` (đang là phòng hiện tại): dọn sạch, về chơi một mình, phát tín hiệu `lost`. */
+function lose(r: Room) {
+  room = null;
+  lastVersion = -1;
+  clearTimeout(pendingTimer);
+  stopGiveUp();
+  clearToken();
+  cursorBus.clear();
+  focusBus.clear();
+  resetArcadeRoom();
+  emitArcadeSignal({ type: "lost", code: r.roomId });
+}
+
+/**
+ * Rớt mạng quá `RECONNECT_GIVE_UP_MS`: thôi nối lại và báo mất phòng ngay, khỏi chờ SDK thử hết lượt.
+ * Lần thử đang chạy dở mà nối được thì `closeRoom` rời + đóng ngay (server không giữ "người chơi ma").
+ */
+function giveUp(r: Room) {
+  if (room !== r) return;
+  // Lần hẹn thử kế tiếp của SDK thấy hết lượt thì dừng (gọi `onLeave`, lúc đó đã không còn là phòng
+  // hiện tại nên bỏ qua).
+  r.reconnection.maxRetries = r.reconnection.retryCount;
+  lose(r);
+  closeRoom(r);
 }
 
 // ---------------------------------------------------------------- đồng bộ giờ

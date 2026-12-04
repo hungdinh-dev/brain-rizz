@@ -161,8 +161,9 @@ export function CursorLayer({ players, self, resolve }: CursorLayerProps) {
                 strokeLinejoin="round"
               />
             </svg>
+            {/* Đệm trên dày hơn đệm dưới: dấu chồng trên chữ hoa (Ổ, Ữ…) không bị `truncate` cắt. */}
             <span
-              className="absolute top-5 left-4 max-w-36 truncate group-data-[flip-x=true]:right-1 group-data-[flip-x=true]:left-auto group-data-[flip-y=true]:top-auto group-data-[flip-y=true]:bottom-1 rounded-full border-2 border-ink px-2 py-0.5 font-display text-[13px] leading-4 font-extrabold whitespace-nowrap text-ink shadow-[0_2px_0_var(--color-ink)]"
+              className="absolute top-5 left-4 max-w-36 truncate group-data-[flip-x=true]:right-1 group-data-[flip-x=true]:left-auto group-data-[flip-y=true]:top-auto group-data-[flip-y=true]:bottom-1 rounded-full border-2 border-ink px-2 pt-1 pb-px font-display text-[13px] leading-4 font-extrabold whitespace-nowrap text-ink shadow-[0_2px_0_var(--color-ink)]"
               style={{ background: color }}
             >
               {p.name}

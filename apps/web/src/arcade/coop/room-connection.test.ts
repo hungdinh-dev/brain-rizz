@@ -3,7 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 /**
  * Lớp kết nối phòng chơi chung Arcade (ADR 0020): đổi lỗi Colyseus thành lý do giao diện, vào phòng
  * party bằng mã → `wrong-game`, state phòng ghi vào store (parse `snapshot` một lần mỗi version),
- * tin `cursor` vào cursorBus, mất phòng ngoài ý muốn → tín hiệu `lost`, rời phòng → về chơi một mình.
+ * tin `cursor` vào cursorBus, tin `focus` vào focusBus (gửi lại focus của mình khi vào / nối lại),
+ * mất phòng ngoài ý muốn (hoặc rớt mạng quá khung giữ ghế) → tín hiệu `lost`, rời phòng → về chơi một mình.
  * Colyseus được giả lập; `sessionStorage` là bản giả trong bộ nhớ.
  */
 
@@ -100,7 +101,9 @@ async function load() {
   const connection = await import("./room-connection");
   const store = await import("./room-store");
   const { cursorBus } = await import("./cursor-bus");
-  return { ...connection, ...store, cursorBus };
+  const { focusBus } = await import("./focus-bus");
+  const { sendArcadeFocus } = await import("./focus-sender");
+  return { ...connection, ...store, cursorBus, focusBus, sendArcadeFocus };
 }
 
 describe("lớp kết nối phòng Arcade", () => {
@@ -207,6 +210,107 @@ describe("lớp kết nối phòng Arcade", () => {
     expect(m.cursorBus.ids()).toEqual(["other"]);
     room.emitMessage("cursor-hide", { id: "other" });
     expect(m.cursorBus.ids()).toEqual([]);
+  });
+
+  it("focus: tin của người khác vào focusBus (bỏ của mình, bỏ tin sai), null thì xoá", async () => {
+    const m = await load();
+    const room = fakeRoom("K7M2");
+    createMock.mockResolvedValue(room);
+    await m.createRoom(SEAT, { caseId: "c01" });
+
+    room.emitMessage("focus", { id: "s-K7M2", target: "c1" });
+    room.emitMessage("focus", { id: "other", target: "c40" });
+    room.emitMessage("focus", { id: "bad", target: "C40!" });
+    room.emitMessage("focus", { id: "bad2", target: 7 });
+    room.emitMessage("focus", { id: 3, target: "c2" });
+    room.emitMessage("focus", null);
+    expect(m.focusBus.snapshot()).toEqual({ other: "c40" });
+
+    room.emitMessage("focus", { id: "other", target: null });
+    expect(m.focusBus.snapshot()).toEqual({});
+  });
+
+  it("focus: xoá khi người đó rời players, khi mình rớt mạng, rời phòng hoặc mất phòng", async () => {
+    const m = await load();
+    const room = fakeRoom("K7M2");
+    createMock.mockResolvedValue(room);
+    await m.createRoom(SEAT, { caseId: "c01" });
+    const withOther = {
+      ...view(1, {}),
+      players: {
+        "s-K7M2": { name: "Lan", character: "bo", color: 2, connected: true },
+        other: { name: "Minh", character: "khoi", color: 3, connected: true },
+      },
+    };
+    room.emitState(withOther);
+    room.emitMessage("focus", { id: "other", target: "c40" });
+    room.emitMessage("focus", { id: "ghost", target: "c41" });
+    // Người chưa có trong players (tin focus về trước state) vẫn giữ tới lần state kế.
+    expect(m.focusBus.snapshot()).toEqual({ other: "c40", ghost: "c41" });
+    room.emitState(withOther);
+    expect(m.focusBus.snapshot()).toEqual({ other: "c40" });
+    room.emitState(view(1, {}));
+    expect(m.focusBus.snapshot()).toEqual({});
+
+    room.emitMessage("focus", { id: "other", target: "c3" });
+    room.emitDrop();
+    expect(m.focusBus.snapshot()).toEqual({});
+    room.emitReconnect();
+    // Server gửi lại toàn bộ sau khi nối lại.
+    room.emitMessage("focus", { id: "other", target: "c3" });
+    expect(m.focusBus.snapshot()).toEqual({ other: "c3" });
+
+    m.leaveRoom();
+    expect(m.focusBus.snapshot()).toEqual({});
+    // Tin muộn của phòng đã rời bị bỏ.
+    room.emitMessage("focus", { id: "other", target: "c4" });
+    expect(m.focusBus.snapshot()).toEqual({});
+
+    const b = fakeRoom("ABCD");
+    joinByIdMock.mockResolvedValue(b);
+    await m.joinRoom("ABCD", SEAT);
+    b.emitMessage("focus", { id: "other", target: "c5" });
+    b.emitLeave(4003);
+    expect(m.focusBus.snapshot()).toEqual({});
+  });
+
+  it("focus của mình: gửi khi vào phòng, chỉ khi đổi; nối lại thì gửi lại; phòng mới cũng gửi lại", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = await load();
+      // Chọn ô khi còn chơi một mình: nhớ lại, chưa gửi đi đâu.
+      m.sendArcadeFocus("c9");
+      const room = fakeRoom("K7M2");
+      createMock.mockResolvedValue(room);
+      await m.createRoom(SEAT, { caseId: "c01" });
+      const focusSent = (r: ReturnType<typeof fakeRoom>) =>
+        r.send.mock.calls.filter(([type]) => type === "focus").map(([, payload]) => payload);
+      expect(focusSent(room)).toEqual([{ target: "c9" }]);
+
+      vi.advanceTimersByTime(1_000);
+      m.sendArcadeFocus("c9");
+      m.sendArcadeFocus("c10");
+      vi.advanceTimersByTime(1_000);
+      expect(focusSent(room)).toEqual([{ target: "c9" }, { target: "c10" }]);
+
+      // Đang nối lại: chưa gửi được; nối lại xong gửi giá trị cuối.
+      room.emitDrop();
+      room.reconnection.isReconnecting = true;
+      m.sendArcadeFocus("c11");
+      vi.advanceTimersByTime(1_000);
+      expect(focusSent(room)).toHaveLength(2);
+      room.reconnection.isReconnecting = false;
+      room.emitReconnect();
+      expect(focusSent(room)).toEqual([{ target: "c9" }, { target: "c10" }, { target: "c11" }]);
+
+      vi.advanceTimersByTime(1_000);
+      const b = fakeRoom("ABCD");
+      joinByIdMock.mockResolvedValue(b);
+      await m.joinRoom("ABCD", SEAT);
+      expect(focusSent(b)).toEqual([{ target: "c11" }]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("đo lệch giờ: vào phòng gửi 5 ping, pong cập nhật clockOffset; nối lại thì đo lại", async () => {
@@ -355,6 +459,120 @@ describe("lớp kết nối phòng Arcade", () => {
     expect(signals).toEqual([{ type: "lost", code: "K7M2" }]);
     expect(m.useArcadeRoom.getState().status).toBe("idle");
     expect(storage.getItem(TOKEN_KEY)).toBeNull();
+  });
+
+  it("rớt mạng quá khung giữ ghế + 5 s chưa nối lại → mất phòng, thôi thử nối lại", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = await load();
+      const room = fakeRoom("K7M2");
+      createMock.mockResolvedValue(room);
+      await m.createRoom(SEAT, { caseId: "c01" });
+      const signals: unknown[] = [];
+      m.onArcadeSignal((s) => signals.push(s));
+      expect(m.RECONNECT_GIVE_UP_MS).toBe(50_000);
+
+      Object.assign(room.reconnection, { isReconnecting: true, retryCount: 9, maxRetries: 15 });
+      room.connection.isOpen = false;
+      room.emitDrop();
+      // SDK gọi onDrop lại ở mỗi lần thử thất bại: không đặt lại đồng hồ canh.
+      vi.advanceTimersByTime(20_000);
+      room.emitDrop();
+      vi.advanceTimersByTime(m.RECONNECT_GIVE_UP_MS - 20_001);
+      room.emitDrop();
+      expect(m.useArcadeRoom.getState().status).toBe("reconnecting");
+      expect(signals).toEqual([]);
+
+      vi.advanceTimersByTime(1);
+      expect(signals).toEqual([{ type: "lost", code: "K7M2" }]);
+      expect(m.useArcadeRoom.getState()).toMatchObject({ status: "idle", code: null });
+      expect(storage.getItem(TOKEN_KEY)).toBeNull();
+      // SDK không hẹn thử thêm; lần thử đang chạy mà nối được thì rời ngay.
+      expect(room.reconnection).toMatchObject({ enabled: false, maxRetries: 9 });
+      // SDK báo onLeave muộn (hết lượt): không phát lost lần hai.
+      room.emitLeave(4003);
+      expect(signals).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("nối lại kịp trong khung / tự rời lúc đang nối lại: đồng hồ canh không báo mất phòng", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = await load();
+      const room = fakeRoom("K7M2");
+      createMock.mockResolvedValue(room);
+      await m.createRoom(SEAT, { caseId: "c01" });
+      const signals: unknown[] = [];
+      m.onArcadeSignal((s) => signals.push(s));
+
+      room.emitDrop();
+      vi.advanceTimersByTime(30_000);
+      room.emitReconnect();
+      vi.advanceTimersByTime(m.RECONNECT_GIVE_UP_MS);
+      expect(m.useArcadeRoom.getState().status).toBe("online");
+
+      room.emitDrop();
+      m.leaveRoom();
+      vi.advanceTimersByTime(m.RECONNECT_GIVE_UP_MS);
+      expect(signals).toEqual([]);
+      expect(m.useArcadeRoom.getState().status).toBe("idle");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("nối lại rồi rớt lần nữa: đồng hồ canh tính lại từ lần rớt sau", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = await load();
+      const room = fakeRoom("K7M2");
+      createMock.mockResolvedValue(room);
+      await m.createRoom(SEAT, { caseId: "c01" });
+      const signals: unknown[] = [];
+      m.onArcadeSignal((s) => signals.push(s));
+
+      room.emitDrop();
+      vi.advanceTimersByTime(40_000);
+      room.emitReconnect();
+      vi.advanceTimersByTime(5_000);
+      // Rớt lần hai ở giây 45: còn đủ 50 s mới, không mang thời gian của lần rớt trước.
+      room.emitDrop();
+      vi.advanceTimersByTime(m.RECONNECT_GIVE_UP_MS - 1);
+      expect(signals).toEqual([]);
+      expect(m.useArcadeRoom.getState().status).toBe("reconnecting");
+      vi.advanceTimersByTime(1);
+      expect(signals).toEqual([{ type: "lost", code: "K7M2" }]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("đang nối lại thì vào phòng khác: đồng hồ canh của phòng cũ bị huỷ, phòng mới không bị báo mất", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = await load();
+      const a = fakeRoom("K7M2");
+      createMock.mockResolvedValue(a);
+      await m.createRoom(SEAT, { caseId: "c01" });
+      const signals: unknown[] = [];
+      m.onArcadeSignal((s) => signals.push(s));
+
+      a.emitDrop();
+      vi.advanceTimersByTime(20_000);
+      const b = fakeRoom("ABCD");
+      joinByIdMock.mockResolvedValue(b);
+      await m.joinRoom("ABCD", SEAT);
+      // Quá mốc 50 s tính từ lần rớt của phòng cũ.
+      vi.advanceTimersByTime(m.RECONNECT_GIVE_UP_MS);
+      expect(signals).toEqual([]);
+      expect(m.useArcadeRoom.getState()).toMatchObject({ status: "online", code: "ABCD" });
+      // Phòng cũ không bị đụng tới lần nữa (đã đóng khi rời, không bị hạ maxRetries).
+      expect(a.reconnection).not.toHaveProperty("maxRetries");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("tự rời: không phát lost, gửi LEAVE rồi đóng CONSENTED", async () => {
