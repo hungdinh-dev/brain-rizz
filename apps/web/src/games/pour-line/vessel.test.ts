@@ -47,7 +47,8 @@ describe("bình Rót vừa vạch → px", () => {
     expect(sectionPoints(ramp, 700, 300)).toEqual(points);
   });
 
-  it("mọi câu thật đều nằm trong khung bình, dải vạch nằm trong bình", () => {
+  // Quét 800 câu thật: ~1,3 s ở máy, nhưng máy CI chạy song song 4 gói nên có lúc vượt 5 s mặc định.
+  it("mọi câu thật đều nằm trong khung bình, dải vạch nằm trong bình", { timeout: 60_000 }, () => {
     for (const difficulty of [0, 1, 2, 3] as const) {
       for (let i = 0; i < 200; i++) {
         const puzzle = pourLine.generate(12345, i, difficulty);
