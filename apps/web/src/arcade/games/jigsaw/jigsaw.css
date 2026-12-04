@@ -1,0 +1,216 @@
+/*
+ * Bàn Ghép Tranh (CR-031, ui-ux 6.15 "Trạng thái mảnh" / "Chuyển động"). Tải cùng chunk trang.
+ *
+ * Mảnh là canvas 2D đặt tuyệt đối trong lớp bàn (`transform` = phóng / lướt), nên số đo "px màn hình"
+ * nhân với `--jz-inv` (= 1 / mức phóng, `TableView` ghi lên lớp bàn) để giữ nguyên cỡ khi phóng.
+ * Lớp có hoạt ảnh mang tiền tố `fx-` nên khối giảm chuyển động cuối `styles/characters.css` tắt được;
+ * `TableView` cũng không gắn chúng (và không trượt mảnh) khi `useReducedMotion()`.
+ */
+
+.jg-piece,
+.jg-ov,
+.jg-lock {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.jg-piece {
+  transition: translate 120ms ease-out;
+}
+
+/* Hít / xoay / bạn thả: trượt nốt tới chỗ mới (lúc đang bám tay thì không có lớp này) */
+.jg-ease {
+  transition:
+    transform 150ms var(--ease-pop),
+    translate 120ms ease-out;
+}
+
+/* Rê chuột (máy tính): nhích lên 2 px */
+.jg-hover {
+  translate: 0 calc(-2px * var(--jz-inv, 1));
+}
+
+/* Đang kéo (mình): bóng mềm chỉ cho nhóm đang kéo */
+.jg-lifted {
+  filter: drop-shadow(
+    0 calc(9px * var(--jz-inv, 1)) calc(10px * var(--jz-inv, 1)) rgb(0 0 0 / 0.35)
+  );
+}
+.dark .jg-lifted {
+  filter: drop-shadow(
+    0 calc(9px * var(--jz-inv, 1)) calc(10px * var(--jz-inv, 1)) rgb(0 0 0 / 0.55)
+  );
+}
+
+/* Bạn đang kéo: mờ 72 %, bóng nổi */
+.jg-peer {
+  opacity: 0.72;
+  filter: drop-shadow(
+    0 calc(7px * var(--jz-inv, 1)) calc(8px * var(--jz-inv, 1)) rgb(0 0 0 / 0.35)
+  );
+}
+
+/* Viền trạng thái (SVG cùng hình mảnh, đè lên trên) */
+.jg-ov {
+  overflow: visible;
+}
+.jg-ov path {
+  fill: none;
+  stroke-linejoin: round;
+}
+.jg-ov-line,
+.jg-ov-halo {
+  stroke: transparent;
+}
+.jg-ov[data-line="select"] .jg-ov-line {
+  stroke: var(--color-sun);
+  stroke-width: calc(2.6px * var(--jz-inv, 1));
+}
+/*
+ * Focus phím: viền đôi — lót liền 6 px (sáng: phấn, tối: sticker) dưới nét đứt `--ring` 3 px. `--ring`
+ * chung của app chỉ đạt 2,19:1 trên bảng xanh (sáng) nên lót phấn mang tương phản: 5,73:1 so với nền
+ * bàn; tối nét `--ring` tự đạt 8,56:1, lót sticker giữ nét đứt rõ (WCAG 1.4.11, ui-ux 6.15).
+ */
+.jg-ov[data-line="focus"] .jg-ov-halo {
+  stroke: var(--chalk);
+  stroke-width: calc(6px * var(--jz-inv, 1));
+}
+.dark .jg-ov[data-line="focus"] .jg-ov-halo {
+  stroke: var(--sticker);
+}
+.jg-ov[data-line="focus"] .jg-ov-line {
+  stroke: var(--ring);
+  stroke-width: calc(3px * var(--jz-inv, 1));
+  stroke-dasharray: calc(7px * var(--jz-inv, 1)) calc(4px * var(--jz-inv, 1));
+}
+.jg-ov[data-line="peer"] .jg-ov-line {
+  stroke: var(--seat, var(--color-sun));
+  stroke-width: calc(3px * var(--jz-inv, 1));
+}
+.jg-ov-flash {
+  stroke: var(--color-paper);
+  stroke-width: calc(3.5px * var(--jz-inv, 1));
+  opacity: 0;
+}
+
+/* Khoá tròn màu ghế ở góc nhóm bạn đang cầm (cỡ màn hình cố định) */
+.jg-lock {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  transform-origin: 0 0;
+  border: 2px solid var(--color-ink);
+  border-radius: 9999px;
+  color: var(--color-ink);
+}
+.jg-lock svg {
+  width: 12px;
+  height: 12px;
+}
+
+.jg-ghost-canvas {
+  display: block;
+}
+
+/* Vừa hít: viền giấy loé 300 ms */
+.fx-jigsaw-flash .jg-ov-flash {
+  animation: fx-jigsaw-flash 320ms ease-out both;
+}
+/* Chạm vào nhóm bạn đang cầm: rung ±2 px */
+.fx-jigsaw-shake {
+  animation: fx-jigsaw-shake 200ms ease-in-out both;
+}
+/* Thẻ thắng trượt lên 240 ms */
+.fx-jigsaw-rise {
+  animation: fx-jigsaw-rise 240ms var(--ease-settle) both;
+}
+/* Ảnh thu nhỏ hiện dần khi tải xong */
+.fx-jigsaw-fade {
+  animation: fx-jigsaw-fade 200ms ease-out both;
+}
+
+@keyframes fx-jigsaw-flash {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fx-jigsaw-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: calc(-2px * var(--jz-inv, 1)) 0;
+  }
+  75% {
+    translate: calc(2px * var(--jz-inv, 1)) 0;
+  }
+}
+@keyframes fx-jigsaw-rise {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+@keyframes fx-jigsaw-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Mặt bàn: chấm phấn 18 px trên màu bảng */
+.jg-table-bg {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--chalk) 20%, transparent) 1.2px,
+    transparent 1.7px
+  );
+  background-size: 18px 18px;
+  /* Bo theo khung bàn để vòng focus không bị cắt vuông ở góc */
+  border-radius: inherit;
+}
+/* Focus cả bàn: viền đôi trong mép — `--ring` 3 px ngoài, lót phấn (tối: sticker) 3 px trong (như
+   vòng focus mảnh: lót phấn 5,73:1 so với bàn sáng, `--ring` 8,56:1 trên bàn tối) */
+.jg-table-bg:focus-visible {
+  box-shadow:
+    inset 0 0 0 3px var(--ring),
+    inset 0 0 0 6px var(--chalk);
+}
+.dark .jg-table-bg:focus-visible {
+  box-shadow:
+    inset 0 0 0 3px var(--ring),
+    inset 0 0 0 6px var(--sticker);
+}
+
+/* Bảng: khung gỗ viền mực 3 px bo 10 + bóng, mặt mực (cỡ màn hình cố định khi phóng) */
+.jg-frame {
+  position: absolute;
+  border: calc(3px * var(--jz-inv, 1)) solid var(--color-ink);
+  border-radius: calc(10px * var(--jz-inv, 1));
+  background: var(--color-identify);
+  box-shadow: 0 calc(4px * var(--jz-inv, 1)) 0 var(--sticker);
+}
+.jg-face {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  background: var(--sticker);
+}
+.jg-ghost {
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  transition: opacity 150ms ease-out;
+}
+.dark .jg-ghost {
+  opacity: 0.18;
+}
+.jg-ghost[data-off] {
+  opacity: 0;
+}

@@ -64,6 +64,7 @@ function GameCard({ manifest: m, featured }: { manifest: ArcadeGameManifest; fea
   const solved = m.solvedCount();
   const name = t(`games.${m.id}.name`);
   const pct = m.levels > 0 ? Math.round((solved / m.levels) * 100) : 0;
+  const progress = t(`hub.progress.${m.progress ?? "solved"}`, { solved, total: m.levels });
   return (
     <a
       href={m.href}
@@ -125,15 +126,14 @@ function GameCard({ manifest: m, featured }: { manifest: ArcadeGameManifest; fea
         </span>
         <span className="mt-auto flex items-center gap-3 pt-1">
           <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="text-[13px] font-bold">
-              {t("hub.progress", { solved, total: m.levels })}
-            </span>
+            <span className="text-[13px] font-bold">{progress}</span>
             <span
               role="progressbar"
               aria-label={t("hub.progressAria", { name })}
               aria-valuemin={0}
               aria-valuemax={m.levels}
               aria-valuenow={solved}
+              aria-valuetext={progress}
               className="h-3 overflow-hidden rounded-full border-2 border-ink bg-paper"
             >
               <span className="block h-full bg-compute" style={{ width: `${pct}%` }} />

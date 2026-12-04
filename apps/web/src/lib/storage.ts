@@ -92,4 +92,14 @@ export const STORAGE_KEYS = {
    * trong lúc nối lại phòng.
    */
   arcadeSudokuCoop: "brain-rizz:arcade:sudoku-coop",
+  /**
+   * Arcade · Ghép Tranh (CR-031, JSON): kỷ lục + số lần ghép theo tranh × độ khó, ván dở RIÊNG của
+   * từng tranh × độ khó (seed + tư thế mọi mảnh), lựa chọn lần trước, Tranh mờ bật/tắt theo độ khó.
+   */
+  arcadeJigsaw: "brain-rizz:arcade:jigsaw",
+  /**
+   * sessionStorage: ván Ghép Tranh chơi chung đang ở (CR-031, JSON `{ code, picture, difficulty,
+   * seed, pieces }`): F5 vẽ bàn gần nhất ngay trong lúc nối lại phòng.
+   */
+  arcadeJigsawCoop: "brain-rizz:arcade:jigsaw-coop",
 } as const;

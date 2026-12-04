@@ -22,6 +22,8 @@ export interface ArcadeGameManifest {
   levels: number;
   /** Đơn vị đếm màn trên hub ("10 vụ"…), khoá trong `hub.units`; mặc định `levels` ("màn"). */
   unit?: keyof ArcadeLocaleMessages["hub"]["units"];
+  /** Chữ tiến độ trên hub ("Đã ghép 2/32"…), khoá trong `hub.progress`; mặc định `solved` ("Đã phá"). */
+  progress?: keyof ArcadeLocaleMessages["hub"]["progress"];
   /** Kích thước lưới nhỏ nhất – lớn nhất (nếu game có lưới), để hiện nhãn "4×4–6×6". */
   sizes?: readonly [min: number, max: number];
   /**
@@ -30,6 +32,6 @@ export interface ArcadeGameManifest {
    * nổi bật (rộng 2 cột trên màn lớn, poster bên trái). Không có thì thẻ chỉ có chữ + icon.
    */
   poster?: ComponentType;
-  /** Số màn đã phá trên máy này (đọc localStorage lúc gọi). */
+  /** Số màn đã xong (phá / ghép…) trên máy này (đọc localStorage lúc gọi). */
   solvedCount(): number;
 }
