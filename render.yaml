@@ -19,6 +19,9 @@ services:
     autoDeployTrigger: checksPass
     # Chỉ build lại khi code server/shared/arcade hoặc dependency đổi (sửa web/docs không ngắt phòng).
     # Server gộp packages/arcade vào bundle (phòng chơi chung Arcade, ADR 0020).
+    # Render xét filter theo TỪNG commit: commit server mà CI đỏ thì bị bỏ qua, commit sửa lỗi sau đó
+    # nếu chỉ chạm ngoài filter (web, docs, test) thì cũng không build → server live vẫn là bản cũ.
+    # Khi đó cần một commit chạm filter, hoặc Manual Deploy → Deploy latest commit trên dashboard.
     buildFilter:
       paths:
         - apps/server/**
