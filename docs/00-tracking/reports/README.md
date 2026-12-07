@@ -29,6 +29,7 @@ Khác với các tài liệu theo dõi khác:
 | [2026-11-21](2026-11-21.md) | DR-20261121 | GĐ 1 | 6 việc chủ dự án yêu cầu (7 `frontend-dev` song song): tên theo tài khoản, sửa tràn màn Tài khoản, thanh tải + khung xương (CR-025), hướng dẫn động đủ 30 game, gộp Tủ đồ vào Hồ sơ (CR-026), Luyện tập ẩn game bị tắt (CR-027); QA xong, 1 migration chờ chạy; phiên phụ: gói JS ban đầu 331,0 → 251,4 KiB gzip (tách Colyseus + zod) |
 | [2026-12-03](2026-12-03.md) | DR-20261203 | Mở rộng sau GĐ 1 | Khu Arcade + Phá Án 30 vụ (CR-028, ADR 0019); thẻ polaroid, âm thanh, poster, phòng chơi chung + con trỏ trực tiếp, thống kê tài khoản (CR-029, ADR 0020); deploy `dev`/`main`; sửa 3 lỗi nhỏ chơi chung |
 | [2026-12-04](2026-12-04.md) | DR-20261204 | Mở rộng sau GĐ 1 | Deploy sửa lỗi chơi chung (server trước, web sau); CI đỏ do test chậm `pour-line` → nới timeout; Render bỏ qua commit vì `buildFilter`, Pages chỉ build `dev` → ghi cạm bẫy vào hướng dẫn deploy; bổ sung: Sudoku Arcade Cổ điển + Killer, chơi chung có ô đang chọn, tạo phòng nhanh (CR-030, ADR 0021), chưa commit |
+| [2026-12-07](2026-12-07.md) | DR-20261207 | Mở rộng sau GĐ 1 | SEO kỹ thuật cho web (CR-032, ADR 0023): Open Graph + ảnh chia sẻ, JSON-LD, canonical + hreflang `?lang=`, sitemap/robots lúc build, noindex bản preview; QA PASS, chưa commit |
 
 Ngày 2026-10-11 không có phiên làm việc.
 

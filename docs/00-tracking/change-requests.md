@@ -57,6 +57,7 @@ Tiêu chí duyệt nhanh: CR phải hỗ trợ ít nhất một [trụ cột thi
 | [CR-029](#cr-029) | Phá Án: bố cục rộng + thẻ nghi phạm kèm manh mối, nhạc + hiệu ứng, poster; thống kê theo tài khoản (Supabase); phòng chơi chung Arcade dùng cho mọi game + con trỏ trực tiếp | 2026-12-03 | Thêm tính năng | +3–4 ngày | Duyệt (2026-12-03) |
 | [CR-030](#cr-030) | Arcade: game Sudoku (cổ điển + Killer, 4 độ khó, chơi chung có con trỏ + ô đang chọn của từng người), poster/banner đủ bộ; tạo phòng chơi chung nhanh hơn | 2026-12-04 | Thêm tính năng | +3–4 ngày | Duyệt (2026-12-04) |
 | [CR-031](#cr-031) | Arcade: game Ghép Tranh (jigsaw) — 8 tranh gốc phong cách bảng phấn × 4 độ khó (12–108 mảnh, Chuyên gia xoay mảnh), chơi chung thấy bạn kéo mảnh theo thời gian thực, poster/banner đủ bộ | 2026-12-04 | Thêm tính năng | +3–4 ngày | Duyệt (2026-12-04) |
+| [CR-032](#cr-032) | SEO kỹ thuật cho web: tiêu đề/mô tả có từ khoá, Open Graph + ảnh chia sẻ, JSON-LD, canonical + hreflang vi/en (`?lang=`), sitemap/robots sinh lúc build, noindex bản preview | 2026-12-07 | Kỹ thuật | +0,5 ngày | Duyệt (2026-12-07) |
 
 ---
 
@@ -722,6 +723,23 @@ Tiêu chí duyệt nhanh: CR phải hỗ trợ ít nhất một [trụ cột thi
 - **Quyết định:** **Duyệt** (2026-12-04) — chủ dự án yêu cầu làm ngay. Các lựa chọn mặc định (số mảnh, 8 tranh tự vẽ, chưa cho tải ảnh riêng) do điều phối chốt, chủ dự án góp ý khi chơi thử.
 - **Tài liệu kéo theo:** ADR 0022, đặc tả `01-product/arcade-jigsaw.md`, ui-ux, folder-structure, features.md, changelog, SRS (mục Arcade — bổ sung sau).
 - **Kết quả:** đang làm trên nhánh `claude/additional-games-plan-b9fc03`.
+
+---
+
+### CR-032
+
+**SEO kỹ thuật cho web: thẻ chia sẻ, sitemap, dữ liệu có cấu trúc, bản tiếng Việt cho Google**
+
+- **Ngày mở:** 2026-12-07 · **Loại:** Kỹ thuật
+- **Mô tả:** chủ dự án muốn tối ưu SEO để Brain Rizz được tìm thấy trên Google/Bing/Cốc Cốc ("lên hot search"). Phần code làm được: tiêu đề + mô tả có từ khoá cho từng trang, tiêu đề tab theo màn, Open Graph/Twitter + ảnh chia sẻ 1200×630, JSON-LD, canonical + hreflang vi/en (`?lang=`), `sitemap.xml` + `robots.txt` sinh lúc build, `<noscript>` có link nội bộ, `_headers` (noindex bản preview, cache file build), web manifest + icon PNG. Phần ngoài code (Search Console, Bing, Cốc Cốc, kéo link/cộng đồng) ghi thành hướng dẫn cho chủ dự án.
+- **Lý do:** trước đó trang không có thẻ chia sẻ (link gửi qua Zalo/Facebook trơn), không sitemap/robots, và Googlebot (báo `en-US`) chỉ thấy bản tiếng Anh. Hỗ trợ trụ cột "rủ bạn vào chơi ngay" (link chia sẻ có ảnh + mô tả).
+- **Phân tích tác động:**
+  - *Kỹ thuật:* chỉ `apps/web` (plugin `build-plugins/seo.ts`, `vite.config.ts`, HTML, i18n, `App.tsx`, `public/`). Không đổi giao thức, seed, server hay shared. Bất biến giữ nguyên.
+  - *Hiệu năng:* thêm ~3 KB HTML mỗi trang (thẻ meta + JSON-LD), không thêm JS vào gói đầu ngoài một script inline nhỏ.
+  - *Chi phí:* 0 đồng. *Lịch:* +0,5 ngày.
+- **Quyết định:** **Duyệt** (2026-12-07) — chủ dự án yêu cầu làm ngay. Tên miền mặc định `brain-rizz.pages.dev` (đổi qua `VITE_SITE_URL`) và cách tách ngôn ngữ bằng `?lang=` do điều phối chốt ([ADR 0023](../02-architecture/decisions/0023-seo-static-meta-build-plugin.md)).
+- **Tài liệu kéo theo:** ADR 0023, hướng dẫn [SEO](../03-guides/seo.md), folder-structure, features.md, changelog.
+- **Kết quả:** code xong trên nhánh `claude/seo-hotsearch-optimization-1a0930`; chờ deploy + chủ dự án đăng ký Search Console.
 
 ---
 

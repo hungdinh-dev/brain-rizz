@@ -513,12 +513,15 @@ brain-rizz/
 │  │  │  ├─ characters.css     Hoạt ảnh nhân vật, hình vẽ phấn, pháo giấy vinh danh, bong bóng/badge chat (char-*, fx-*, chat-*)
 │  │  │  └─ shadcn.css         Keyframes + variant mà component shadcn cần (chép từ package shadcn)
 │  │  └─ vite-env.d.ts         Khai báo kiểu cho biến môi trường VITE_* (gồm VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY)
-│  ├─ public/                  File tĩnh: favicon.svg, _redirects (rule `/arcade/...` đặt trước rule SPA `/*`)
+│  ├─ public/                  File tĩnh: favicon.svg, _redirects (rule `/arcade/...` đặt trước rule SPA `/*`),
+│  │                           _headers (noindex bản preview, cache /assets), manifest.webmanifest,
+│  │                           og-image.png + icon-*.png, apple-touch-icon.png (SEO, CR-032; nguồn assets/source/seo)
+│  ├─ build-plugins/seo.ts     Plugin Vite SEO: Open Graph, JSON-LD, canonical + hreflang, noscript; sinh sitemap.xml + robots.txt (ADR 0023)
 │  ├─ index.html               Tiêu đề trang, font, meta cho điện thoại, script gắn theme trước khi tải
 │  ├─ arcade/                  Trang HTML khu Arcade: index.html (hub), <game>/index.html — Vite tự quét làm entry
 │  ├─ components.json          Cấu hình shadcn CLI (`pnpm dlx shadcn@latest add <tên>`)
 │  ├─ vite.config.ts           Cấu hình Vite (plugin React, Tailwind, alias @/, cổng 5173; nhiều trang: index.html + arcade/**)
-│  └─ .env.example             VITE_SERVER_URL (địa chỉ game server khi deploy), VITE_SUPABASE_URL,
+│  └─ .env.example             VITE_SERVER_URL (địa chỉ game server khi deploy), VITE_SITE_URL (địa chỉ gốc cho SEO), VITE_SUPABASE_URL,
 │                              VITE_SUPABASE_PUBLISHABLE_KEY
 │
 ├─ assets/
@@ -526,6 +529,7 @@ brain-rizz/
 │  ├─ source/blender/          (Không dùng nữa — bỏ 3D theo ADR 0010; thư mục còn giữ chỗ)
 │  ├─ source/figma/            Bản xuất/link Figma (icon, sprite)
 │  ├─ source/audio/            Âm thanh gốc, dự án jsfxr
+│  ├─ source/seo/              SVG nguồn ảnh chia sẻ + icon PNG (xuất bằng scripts/render-seo-images.mjs)
 │  ├─ exports/                 Bản xuất trung gian trước khi tối ưu
 │  └─ LICENSES.md              Sổ ghi giấy phép asset (bắt buộc cập nhật)
 │
@@ -604,6 +608,7 @@ brain-rizz/
    ├─ package.json             Lệnh chung: pnpm dev / build / test / check / new-game / share
    ├─ scripts/new-game.mjs     Tạo khung minigame mới (`pnpm new-game <id> <nhóm>`)
    ├─ scripts/share.mjs        Chia sẻ cho bạn bè qua Cloudflare Quick Tunnel (`pnpm share`; build ra apps/web/dist-share)
+   ├─ scripts/render-seo-images.mjs  Xuất og-image.png + icon PNG từ assets/source/seo (docs/03-guides/seo.md)
    ├─ pnpm-workspace.yaml      Khai báo các package trong monorepo
    ├─ pnpm-lock.yaml           Khoá phiên bản thư viện (không sửa tay)
    ├─ turbo.json               Thứ tự chạy build/test giữa các package
@@ -663,6 +668,7 @@ brain-rizz/
 | Thay tiếng bấm nút, đếm ngược, đúng/sai | Chép `<loại>.mp3` vào `apps/web/src/assets/sfx/` (xem README.md trong đó), ghi nguồn vào `assets/LICENSES.md`; tiếng tổng hợp: `apps/web/src/features/sfx/recipes.ts`; đổi tiếng một nút: thuộc tính `data-sfx` |
 | Thêm/bớt bài nhạc nền | Chép file vào `apps/web/src/assets/music/` (xem README.md trong đó), ghi nguồn vào `assets/LICENSES.md`; cách phát: `apps/web/src/features/music/` |
 | Thêm model/ảnh/âm thanh | File gốc vào `assets/source/`, bản tối ưu vào `apps/web/public/assets/`, ghi giấy phép vào `assets/LICENSES.md` |
+| Tiêu đề, mô tả, ảnh chia sẻ, sitemap (SEO) | Tiêu đề + mô tả: `<title>`/`<meta name="description">` trong `apps/web/index.html`, `apps/web/arcade/**/index.html`; tiêu đề tab: `app.docTitle` (i18n), `docTitle` (i18n Arcade); phần chung: `apps/web/build-plugins/seo.ts`; ảnh: `assets/source/seo/` → `scripts/render-seo-images.mjs`; tên miền: `VITE_SITE_URL`. Hướng dẫn: `docs/03-guides/seo.md` |
 | Đổi địa chỉ server khi deploy | Biến `VITE_SERVER_URL` trên Cloudflare Pages (dev: `apps/web/.env`); cấu hình server: `render.yaml` (Fly: `fly.toml`) |
 | Thêm thư viện | `pnpm --filter @brain-rizz/web add <tên>` (hoặc `@brain-rizz/server`, `@brain-rizz/shared`) |
 | Ghi lại một quyết định kỹ thuật | Copy `docs/02-architecture/decisions/_template.md` thành ADR mới, thêm vào `docs/02-architecture/decisions/README.md` |
