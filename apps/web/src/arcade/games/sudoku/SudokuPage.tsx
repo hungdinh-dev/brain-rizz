@@ -829,7 +829,7 @@ export function SudokuPage() {
   }, [confirmValid]);
 
   return (
-    <ArcadeShell docTitle={t("sudoku.title")} fill={fill} bar={!(fill && shortLandscape)}>
+    <ArcadeShell docTitle={t("sudoku.docTitle")} fill={fill} bar={!(fill && shortLandscape)}>
       {body}
       <HowToDialog open={howTo} onOpenChange={setHowToOpen} />
       {roomCode && inRoom && (

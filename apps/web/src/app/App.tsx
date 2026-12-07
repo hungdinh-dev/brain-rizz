@@ -1,5 +1,6 @@
 import { isChatPhase, type Phase } from "@brain-rizz/shared";
 import { lazy, Suspense, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ChalkDefs } from "@/components/brand";
 import { ConnectionBanner } from "@/components/common/ConnectionBanner";
@@ -82,6 +83,13 @@ const SOLO_SCREENS: Partial<Record<Screen, React.ComponentType>> = {
   gacha: GachaScreen,
 };
 
+/** Màn có tiêu đề tab riêng (`app.docTitle.<khoá>`); màn khác dùng tiêu đề trang chủ. */
+const DOC_TITLE_SCREENS: Partial<Record<Screen, "practice" | "brainTest" | "leaderboard">> = {
+  practice: "practice",
+  "brain-test": "brainTest",
+  leaderboard: "leaderboard",
+};
+
 /** Pha cần tập trung: ẩn nút ngôn ngữ/theme/nhạc để nhường chỗ, nhạc nền nhỏ lại. */
 const FOCUS_PHASES: readonly Phase[] = ["countdown", "playing"];
 
@@ -133,6 +141,16 @@ export function App() {
       if (timer !== undefined) window.clearTimeout(timer);
     };
   }, []);
+
+  // Tiêu đề tab theo màn (SEO, CR-032): Google lấy tiêu đề sau khi chạy JS. Trong phòng giữ tiêu đề chung.
+  const { t } = useTranslation();
+  const docScreen = phase ? undefined : DOC_TITLE_SCREENS[screen];
+  const docTitle = docScreen
+    ? `${t(`app.docTitle.${docScreen}`)} · Brain Rizz`
+    : t("app.docTitle.home");
+  useEffect(() => {
+    document.title = docTitle;
+  }, [docTitle]);
 
   // Trong phòng: URL /r/<mã> (copy link mời được ngay từ thanh địa chỉ), một mục lịch sử riêng để
   // Back hỏi "Rời phòng?" thay vì rời trang (CR-022). Không tách theo pha.

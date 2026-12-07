@@ -2,7 +2,8 @@ import { readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { type Connect, defineConfig, type Plugin } from "vite";
+import { type Connect, defineConfig, loadEnv, type Plugin } from "vite";
+import { DEFAULT_SITE_URL, seo } from "./build-plugins/seo";
 
 // Vite chặn Host lạ. Cho phép link Cloudflare Quick Tunnel (`pnpm share`, scripts/share.mjs)
 // để bạn bè mở được bản preview/dev qua Internet.
@@ -21,7 +22,14 @@ const ARCADE_PAGES = readdirSync(join(ROOT, "arcade"), { recursive: true, withFi
   .map((e) => {
     const file = join(e.parentPath, e.name);
     return { dir: relative(ROOT, dirname(file)).split(/[\\/]/).join("/"), file };
-  });
+  })
+  .sort((a, b) => a.dir.localeCompare(b.dir));
+
+/** Trang cho SEO (CR-032): `/` rồi hub `/arcade/` và từng game, theo thứ tự link trong `<noscript>`. */
+const SEO_PAGES = [
+  { path: "/", file: join(ROOT, "index.html") },
+  ...ARCADE_PAGES.map((p) => ({ path: `/${p.dir}/`, file: p.file })),
+];
 
 /** Input build: khoá = thư mục nối bằng "-" (vd. `arcade-chalk-detective`). */
 function pageInputs(): Record<string, string> {
@@ -51,8 +59,14 @@ function arcadeTrailingSlash(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), arcadeTrailingSlash()],
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    react(),
+    tailwindcss(),
+    arcadeTrailingSlash(),
+    // Địa chỉ gốc cho canonical / Open Graph / sitemap (.env.example). Đổi khi gắn tên miền riêng.
+    seo(SEO_PAGES, loadEnv(mode, ROOT, "VITE_").VITE_SITE_URL || DEFAULT_SITE_URL),
+  ],
   resolve: {
     // Đọc "paths" trong tsconfig.json: import "@/components/ui/button" → src/components/ui/button
     tsconfigPaths: true,
@@ -79,4 +93,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

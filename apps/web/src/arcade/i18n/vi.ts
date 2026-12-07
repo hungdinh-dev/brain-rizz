@@ -81,6 +81,8 @@ export const viArcade = {
   },
   hub: {
     title: "Arcade",
+    /** Tiêu đề tab + kết quả tìm kiếm (SEO, CR-032); ArcadeShell thêm " · Brain Rizz". */
+    docTitle: "Arcade — Sudoku, Ghép tranh, Phá án online miễn phí",
     subtitle:
       "Game suy luận không đếm ngược: chơi một mình theo nhịp của bạn, hoặc rủ bạn bè vào cùng phá án.",
     /** Đơn vị đếm màn trên thẻ game (manifest chọn `unit`, mặc định `levels`). */
@@ -116,6 +118,8 @@ export const viArcade = {
   },
   detective: {
     title: "Phá Án",
+    /** Tiêu đề tab + kết quả tìm kiếm (SEO, CR-032); ArcadeShell thêm " · Brain Rizz". */
+    docTitle: "Phá Án — game suy luận, tìm thủ phạm online",
     subtitle: "Đọc manh mối, xếp mọi người vào bản đồ, rồi chỉ ra thủ phạm.",
     cases: "Các vụ án",
     caseNo: "Vụ {{n}}",
@@ -398,6 +402,8 @@ export const viArcade = {
    */
   sudoku: {
     title: "Sudoku",
+    /** Tiêu đề tab + kết quả tìm kiếm (SEO, CR-032); ArcadeShell thêm " · Brain Rizz". */
+    docTitle: "Sudoku — chơi online miễn phí, Cổ điển & Killer",
     subtitle: "Cổ điển và Killer, 4 độ khó. Chơi một mình hoặc cùng bạn, thấy con trỏ của nhau.",
     /** Chế độ · độ khó trên một dòng ("Killer · Khó"). */
     line: "{{mode}} · {{difficulty}}",
@@ -594,6 +600,8 @@ export const viArcade = {
   /** Ghép Tranh (CR-031, ui-ux 6.15). */
   jigsaw: {
     title: "Ghép Tranh",
+    /** Tiêu đề tab + kết quả tìm kiếm (SEO, CR-032); ArcadeShell thêm " · Brain Rizz". */
+    docTitle: "Ghép Tranh — trò ghép hình jigsaw online miễn phí",
     subtitle: "8 bức tranh, 4 cỡ cắt từ 12 đến 108 mảnh. Ghép một mình hoặc cùng bạn.",
     /** Dòng nhỏ trên tên tranh ở màn chơi: "Khó · 70 mảnh". */
     line: "{{size}} · {{count}} mảnh",

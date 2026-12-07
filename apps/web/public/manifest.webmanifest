@@ -1,0 +1,23 @@
+{
+  "name": "Brain Rizz — Minigame trí tuệ chơi cùng bạn bè",
+  "short_name": "Brain Rizz",
+  "description": "Minigame rèn luyện trí não chơi cùng bạn bè, ngay trên trình duyệt.",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#2d6a54",
+  "theme_color": "#a8693b",
+  "categories": ["games", "education", "entertainment"],
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

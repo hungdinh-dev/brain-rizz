@@ -793,7 +793,7 @@ export function JigsawPage() {
   }, [confirmValid]);
 
   return (
-    <ArcadeShell docTitle={t("jigsaw.title")} fill={fill} bar={!(fill && shortLandscape)}>
+    <ArcadeShell docTitle={t("jigsaw.docTitle")} fill={fill} bar={!(fill && shortLandscape)}>
       {body}
       <HowToDialog
         open={howTo}

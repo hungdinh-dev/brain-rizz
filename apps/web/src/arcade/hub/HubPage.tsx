@@ -28,7 +28,7 @@ const TONE: Record<ArcadeGameManifest["tone"], string> = {
 export function HubPage() {
   const { t } = useTranslation("arcade");
   return (
-    <ArcadeShell docTitle={t("hub.title")} atHub>
+    <ArcadeShell docTitle={t("hub.docTitle")} atHub>
       <main className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-[34px] leading-none font-extrabold text-chalk lg:text-5xl">

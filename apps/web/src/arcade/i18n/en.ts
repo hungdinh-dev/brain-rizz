@@ -66,6 +66,7 @@ export const enArcade: ArcadeLocaleMessages = {
   },
   hub: {
     title: "Arcade",
+    docTitle: "Arcade — free online Sudoku, Jigsaw and logic puzzles",
     subtitle:
       "Logic games with no countdown: play solo at your own pace, or invite friends to crack cases together.",
     units: {
@@ -98,6 +99,7 @@ export const enArcade: ArcadeLocaleMessages = {
   },
   detective: {
     title: "Case Closed",
+    docTitle: "Case Closed — logic deduction game, find the culprit",
     subtitle: "Read the clues, place everyone on the map, then name the culprit.",
     cases: "Cases",
     caseNo: "Case {{n}}",
@@ -350,6 +352,7 @@ export const enArcade: ArcadeLocaleMessages = {
   },
   sudoku: {
     title: "Sudoku",
+    docTitle: "Sudoku — play free online, Classic & Killer",
     subtitle:
       "Classic and Killer, 4 difficulties. Play solo or with friends and see each other's pointers.",
     line: "{{mode}} · {{difficulty}}",
@@ -539,6 +542,7 @@ export const enArcade: ArcadeLocaleMessages = {
   },
   jigsaw: {
     title: "Jigsaw",
+    docTitle: "Jigsaw — free online jigsaw puzzles",
     subtitle: "8 pictures, 4 cuts from 12 to 108 pieces. Piece them together solo or with friends.",
     line: "{{size}} · {{count}} pieces",
     lineCoop: "{{size}} · {{count}} pieces · with friends",

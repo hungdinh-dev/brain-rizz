@@ -9,6 +9,16 @@
 export const vi = {
   app: {
     tagline: "Đấu trí cùng bạn bè, ngay trên trình duyệt.",
+    /**
+     * Tiêu đề tab theo màn (cũng là tiêu đề Google hiển thị, CR-032). `home` dùng nguyên văn; màn
+     * khác được nối thêm " · Brain Rizz". Màn không có ở đây dùng `home`.
+     */
+    docTitle: {
+      home: "Brain Rizz — Minigame trí tuệ chơi cùng bạn bè, miễn phí",
+      practice: "Luyện tập minigame trí não",
+      brainTest: "Kiểm tra não — đo trí nhớ, phản xạ, tư duy",
+      leaderboard: "Bảng xếp hạng",
+    },
   },
   home: {
     intro: {

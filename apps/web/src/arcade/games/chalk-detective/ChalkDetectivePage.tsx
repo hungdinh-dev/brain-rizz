@@ -495,7 +495,7 @@ export function ChalkDetectivePage() {
 
   return (
     // Màn chơi một vụ vừa đúng một màn hình (không cuộn trang); danh sách vụ cuộn bình thường.
-    <ArcadeShell docTitle={t("detective.title")} fill={fill} bar={!(fill && shortLandscape)}>
+    <ArcadeShell docTitle={t("detective.docTitle")} fill={fill} bar={!(fill && shortLandscape)}>
       {body}
       <HowToDialog open={howTo} onOpenChange={setHowToOpen} />
       {roomCode && inRoom && (

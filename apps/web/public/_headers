@@ -1,0 +1,10 @@
+# Header HTTP của Cloudflare Pages (CR-032). Cú pháp: https://developers.cloudflare.com/pages/configuration/headers/
+
+# Bản preview mỗi nhánh/commit (<hash>.brain-rizz.pages.dev) trùng nội dung bản chính:
+# không cho máy tìm kiếm lập chỉ mục, canonical trong trang vẫn trỏ về bản chính.
+https://:version.brain-rizz.pages.dev/*
+  X-Robots-Tag: noindex
+
+# File build có hash trong tên: cache lâu dài (tải lại nhanh, điểm Core Web Vitals tốt hơn).
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

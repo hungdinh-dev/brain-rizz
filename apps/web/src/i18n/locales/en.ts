@@ -4,6 +4,12 @@ import type { LocaleMessages } from "./vi";
 export const en: LocaleMessages = {
   app: {
     tagline: "Battle your brains with friends, right in the browser.",
+    docTitle: {
+      home: "Brain Rizz — Free brain minigames to play with friends",
+      practice: "Brain minigame practice",
+      brainTest: "Brain Test — memory, reflexes and logic",
+      leaderboard: "Leaderboard",
+    },
   },
   home: {
     intro: {

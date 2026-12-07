@@ -17,8 +17,15 @@ import { vi } from "./locales/vi";
 
 const COMMON: Record<Language, typeof vi> = { vi, en };
 
-/** Ngôn ngữ lần đầu: đã chọn trước đó → ngôn ngữ trình duyệt → tiếng Việt. */
+/**
+ * Ngôn ngữ lần đầu: `?lang=vi|en` trên đường dẫn → đã chọn trước đó → ngôn ngữ trình duyệt → tiếng
+ * Việt. `?lang=` là bản ngôn ngữ cho máy tìm kiếm (hreflang, CR-032): Googlebot báo `en-US` nên không
+ * có tham số này thì Google chỉ thấy bản tiếng Anh. Tham số chỉ áp cho lần tải đó, không ghi đè lựa
+ * chọn đã lưu.
+ */
 function detectLanguage(): Language {
+  const param = new URLSearchParams(location.search).get("lang");
+  if (isLanguage(param)) return param;
   const saved = safeLocal.get(STORAGE_KEYS.language);
   if (isLanguage(saved)) return saved;
   const browser = navigator.language.slice(0, 2);
@@ -45,7 +52,19 @@ syncDocumentLang(i18n.language);
 i18n.on("languageChanged", (lang) => {
   syncDocumentLang(lang);
   safeLocal.set(STORAGE_KEYS.language, lang);
+  dropLangParam();
 });
+
+/**
+ * Người dùng tự đổi ngôn ngữ → bỏ `?lang=` khỏi thanh địa chỉ (thay mục, giữ state của nav), để tải
+ * lại trang dùng lựa chọn vừa lưu thay vì tham số cũ từ link tìm kiếm.
+ */
+function dropLangParam() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has("lang")) return;
+  url.searchParams.delete("lang");
+  history.replaceState(history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
 
 export function currentLanguage(): Language {
   return isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : LANGUAGES[0];
