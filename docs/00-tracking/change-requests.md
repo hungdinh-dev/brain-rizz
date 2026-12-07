@@ -739,7 +739,7 @@ Tiêu chí duyệt nhanh: CR phải hỗ trợ ít nhất một [trụ cột thi
   - *Chi phí:* 0 đồng. *Lịch:* +0,5 ngày.
 - **Quyết định:** **Duyệt** (2026-12-07) — chủ dự án yêu cầu làm ngay. Tên miền mặc định `brain-rizz.pages.dev` (đổi qua `VITE_SITE_URL`) và cách tách ngôn ngữ bằng `?lang=` do điều phối chốt ([ADR 0023](../02-architecture/decisions/0023-seo-static-meta-build-plugin.md)).
 - **Tài liệu kéo theo:** ADR 0023, hướng dẫn [SEO](../03-guides/seo.md), folder-structure, features.md, changelog.
-- **Kết quả:** code xong trên nhánh `claude/seo-hotsearch-optimization-1a0930`; chờ deploy + chủ dự án đăng ký Search Console.
+- **Kết quả:** đã lên production 2026-12-07 (`main` `680d9cf`); chờ chủ dự án đăng ký Google Search Console / Bing / Cốc Cốc.
 
 ---
 
